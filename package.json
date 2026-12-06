@@ -1,0 +1,30 @@
+{
+  "name": "monis-studio",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "vp lint",
+    "format": "vp fmt",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "jotai": "^3.1.0",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.5",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "babel-plugin-react-compiler": "1.0.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "^5",
+    "vite-plus": "1.7.0"
+  },
+  "packageManager": "pnpm@12.21.0"
+}
