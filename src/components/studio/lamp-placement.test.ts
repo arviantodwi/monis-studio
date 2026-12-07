@@ -120,27 +120,24 @@ const layouts = [
 
 for (const { label, room, stage, wide } of layouts) {
   for (const [model, art] of Object.entries(deskCutouts)) {
-    it.each(['day', 'night'] as const)(
-      `supports the lamp rim at every ${model} edge in both views on ${label} (%s)`,
-      (theme) => {
-        const floor = createRoomFloor(room, theme, wide);
-        const geometry = createWallPlacement(art, room, theme, wide)!.geometry(0.5);
-        const desk = { art, geometry };
-        const inRoom = roomTabletopSurface(lamp, floor, desk);
-        const roomView = { surface: inRoom, corners: inRoom.corners };
-        const frame = deskViewFrame(stage);
-        const front = frontDeskGeometry(art.front, frame, geometry.t);
-        const scale = front.width / art.front.width;
-        const deskView = {
-          surface: deskViewSurface(lamp, floor, desk, frame)!,
-          corners: art.front.tabletop.map((p) => ({
-            x: front.left + p.x * scale,
-            y: front.top + p.y * scale,
-          })),
-        };
-        checkLampTravel(roomView, deskView);
-        checkLampTravel(deskView, roomView);
-      },
-    );
+    it(`supports the lamp rim at every ${model} edge in both views on ${label}`, () => {
+      const floor = createRoomFloor(room, wide);
+      const geometry = createWallPlacement(art, room, wide)!.geometry(0.5);
+      const desk = { art, geometry };
+      const inRoom = roomTabletopSurface(lamp, floor, desk);
+      const roomView = { surface: inRoom, corners: inRoom.corners };
+      const frame = deskViewFrame(stage);
+      const front = frontDeskGeometry(art.front, frame, geometry.t);
+      const scale = front.width / art.front.width;
+      const deskView = {
+        surface: deskViewSurface(lamp, floor, desk, frame)!,
+        corners: art.front.tabletop.map((p) => ({
+          x: front.left + p.x * scale,
+          y: front.top + p.y * scale,
+        })),
+      };
+      checkLampTravel(roomView, deskView);
+      checkLampTravel(deskView, roomView);
+    });
   }
 }

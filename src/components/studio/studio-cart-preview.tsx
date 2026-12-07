@@ -16,7 +16,7 @@ export function StudioCartPreview() {
       <details className="group mb-2">
         <summary className="flex cursor-pointer list-none items-center justify-between rounded-sm text-[11px] font-semibold text-studio-soft hover:text-studio-ink focus-visible:outline-2 focus-visible:outline-studio-ink [&::-webkit-details-marker]:hidden">
           <span>Items ({items.length})</span>
-          <ChevronDownIcon className="w-2.5 transition-transform group-open:rotate-180" />
+          <ChevronDownIcon className="w-2.5 shrink-0 rotate-180 transition-transform group-open:rotate-0" />
         </summary>
         {items.length ? (
           <ul className="mt-2 space-y-1 border-t border-studio-width-border pt-2 text-[11px] text-studio-soft">

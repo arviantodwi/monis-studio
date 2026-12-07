@@ -2,8 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
-import { desktopQuery } from '@/components/desktop-viewport';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ChevronDownIcon, DeskIcon, MoreVerticalIcon, MoonIcon, SunIcon } from '@/components/icons';
 import {
   availableDesk,
@@ -12,7 +11,12 @@ import {
   type AvailableDesk,
   type Desk,
 } from './desk-catalog';
-import { createRoomFloor, createWallPlacement, type Point, type RoomSize } from './desk-placement';
+import {
+  createRoomFloor,
+  createWallPlacement,
+  wallSwitchBounds,
+  type Point,
+} from './desk-placement';
 import {
   facesAway,
   furnitureCatalog,
@@ -29,6 +33,7 @@ import { catalogImage, placedDeskImage, studioLogo } from './studio-images';
 import { PlacedDeskPiece, StudioBackdrop } from './studio-scene';
 import { emptySetup, formatRent, removeSetupItem } from './studio-setup';
 import { useStudioSetup } from './studio-setup-provider';
+import { useStudioViewport } from './use-studio-viewport';
 
 type DragSubject =
   | { kind: 'desk'; desk: AvailableDesk; grabX?: number }
@@ -60,17 +65,10 @@ export default function StudioConfigurator() {
   } = useStudioSetup();
   const [openCategory, setOpenCategory] = useState<'desk' | FurnitureCategory | null>(null);
   const [drag, setDrag] = useState<DragVisual | null>(null);
-  const [viewport, setViewport] = useState<{
-    room: RoomSize;
-    stage: RoomSize & { left: number; top: number };
-    wide: boolean;
-  } | null>(null);
+  const { viewport, roomRef, controlsRef, catalogRef } = useStudioViewport();
   const [moreOpen, setMoreOpen] = useState(false);
   const [toast, setToast] = useState('');
   const toastTimer = useRef<number | null>(null);
-  const roomRef = useRef<HTMLDivElement | null>(null);
-  const controlsRef = useRef<HTMLDivElement | null>(null);
-  const catalogRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<DragSession | null>(null);
   const suppressClickRef = useRef(false);
   const tileRefs = useRef<Partial<Record<Desk['id'], HTMLButtonElement | null>>>({});
@@ -79,19 +77,19 @@ export default function StudioConfigurator() {
   const dimmed = deskView && theme === 'night';
   const wide = viewport?.wide ?? true;
   const roomSize = viewport?.room;
+  const wallSwitch = !deskView && roomSize ? wallSwitchBounds(roomSize, wide) : null;
   const frame = deskView && viewport ? deskViewFrame(viewport.stage) : null;
   const placedDesk = placed && availableDesk(placed.id);
-  const placedWall =
-    placedDesk && roomSize && createWallPlacement(placedDesk.art, roomSize, theme, wide);
+  const placedWall = placedDesk && roomSize && createWallPlacement(placedDesk.art, roomSize, wide);
   const placedGeometry = placed && placedWall?.geometry(placed.t);
-  const floor = roomSize && createRoomFloor(roomSize, theme, wide, availableDeskCutouts);
+  const floor = roomSize && createRoomFloor(roomSize, wide, availableDeskCutouts);
   const supportingDesk =
     placedDesk && placedGeometry ? { art: placedDesk.art, geometry: placedGeometry } : null;
   const deskDrag = drag?.kind === 'desk' ? drag : null;
   const dragGeometry =
     deskDrag &&
     roomSize &&
-    createWallPlacement(deskDrag.desk.art, roomSize, theme, wide)?.geometry(deskDrag.t);
+    createWallPlacement(deskDrag.desk.art, roomSize, wide)?.geometry(deskDrag.t);
   const visibleSupport =
     deskDrag?.valid && dragGeometry
       ? { art: deskDrag.desk.art, geometry: dragGeometry }
@@ -120,11 +118,6 @@ export default function StudioConfigurator() {
       ? drag.pose.contact.x
       : visibleFurniture.find((entry) => entry.item.category === 'monitor')?.pose.contact.x;
   const deskOpen = openCategory === 'desk';
-  const deskSubtitle = placedDesk
-    ? placedDesk.name
-    : deskOpen
-      ? '4 of 6 desks available'
-      : 'Solid oak, sits or stands';
 
   useEffect(() => {
     return () => {
@@ -141,46 +134,6 @@ export default function StudioConfigurator() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [moreOpen]);
 
-  useLayoutEffect(() => {
-    const element = roomRef.current;
-    const controls = controlsRef.current;
-    const catalog = catalogRef.current;
-    if (!element || !controls || !catalog) return;
-    const query = window.matchMedia(desktopQuery);
-    const update = () => {
-      const room = element.getBoundingClientRect();
-      const bar = controls.getBoundingClientRect();
-      const gap = parseFloat(getComputedStyle(element.parentElement!).columnGap) || 0;
-      // The space below the lighting switch is free even on desktop. Use it
-      // for the close-up, stopping before the catalog and its gutter.
-      const left = query.matches ? bar.left - room.left : 0;
-      const right = query.matches
-        ? catalog.getBoundingClientRect().left - room.left - gap
-        : room.width;
-      const top = bar.bottom - room.top + 8;
-      setViewport({
-        room: { width: room.width, height: room.height },
-        wide: query.matches,
-        stage: {
-          left,
-          top,
-          width: Math.max(0, right - left),
-          height: Math.max(0, room.height - top),
-        },
-      });
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(element);
-    observer.observe(controls);
-    observer.observe(catalog);
-    query.addEventListener('change', update);
-    return () => {
-      observer.disconnect();
-      query.removeEventListener('change', update);
-    };
-  }, []);
-
   const computePlacement = useEffectEvent(
     (event: PointerEvent, session: DragSession): DragVisual | null => {
       const room = roomRef.current;
@@ -194,7 +147,7 @@ export default function StudioConfigurator() {
       }
       const { source } = session;
       if (session.kind === 'desk') {
-        const wall = createWallPlacement(session.desk.art, rect, theme, wide);
+        const wall = createWallPlacement(session.desk.art, rect, wide);
         if (!wall) return null;
         if (frame) {
           const stage = frame.stage;
@@ -246,7 +199,7 @@ export default function StudioConfigurator() {
 
   function placeDesk(desk: AvailableDesk, requestedT: number) {
     const geometry =
-      roomSize && createWallPlacement(desk.art, roomSize, theme, wide)?.geometry(requestedT);
+      roomSize && createWallPlacement(desk.art, roomSize, wide)?.geometry(requestedT);
     if (!geometry) return;
     // If this move displaced the chair, keep the spot shown in the preview
     // even when the desk is moved away or removed later.
@@ -508,6 +461,11 @@ export default function StudioConfigurator() {
     if (nextView === 'desk') setOpenCategory('desk');
   }
 
+  function toggleLighting() {
+    setTheme((current) => (current === 'day' ? 'night' : 'day'));
+    setMoreOpen(false);
+  }
+
   function resetSetup() {
     if (!hydrated || dragRef.current) return;
     setView('room');
@@ -599,10 +557,7 @@ export default function StudioConfigurator() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setTheme(theme === 'day' ? 'night' : 'day');
-                      setMoreOpen(false);
-                    }}
+                    onClick={toggleLighting}
                     className="w-full rounded-xl px-3 py-2 text-left text-sm text-studio-ink transition-colors hover:bg-studio-ink/5"
                   >
                     Switch to {theme === 'day' ? 'night' : 'day'}
@@ -649,6 +604,18 @@ export default function StudioConfigurator() {
           className="absolute inset-x-0 top-0 h-[44svh] min-h-(--studio-room-min-height) overflow-hidden lg:inset-0 lg:h-auto lg:min-h-0"
         >
           <StudioBackdrop deskView={deskView} theme={theme} wide={wide} />
+          {wallSwitch && (
+            <button
+              type="button"
+              role="switch"
+              aria-label="Night lighting"
+              aria-checked={theme === 'night'}
+              data-room-control=""
+              onClick={toggleLighting}
+              style={wallSwitch}
+              className="absolute cursor-pointer rounded-sm bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-ink"
+            />
+          )}
           <span id="studio-desk-keys" className="sr-only">
             {deskView
               ? 'Use Room View to move the desk along the wall.'
@@ -786,7 +753,7 @@ export default function StudioConfigurator() {
               aria-expanded={deskOpen}
               id="desk-category"
               aria-controls="desk-options"
-              className={`flex w-full items-center gap-3 p-2.5 text-left focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:ring-offset-2 focus-visible:ring-offset-transparent focus-visible:outline-none ${
+              className={`group flex w-full items-center gap-3 p-2.5 text-left text-studio-soft hover:text-studio-ink focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:ring-offset-2 focus-visible:ring-offset-transparent focus-visible:outline-none ${
                 deskOpen ? 'pb-2' : ''
               }`}
             >
@@ -798,14 +765,10 @@ export default function StudioConfigurator() {
                   Desk
                 </span>
                 <span className="mt-0.5 block truncate text-[11px] leading-tight text-studio-muted">
-                  {deskSubtitle}
+                  Solid oak, sits or stands
                 </span>
               </span>
-              <ChevronDownIcon
-                className={`size-[18px] shrink-0 text-studio-soft transition-transform duration-200 ${
-                  deskOpen ? 'rotate-180' : ''
-                }`}
-              />
+              <ChevronDownIcon className="w-2.5 shrink-0 transition-transform group-aria-expanded:rotate-180" />
             </button>
 
             {deskOpen ? (

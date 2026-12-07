@@ -64,14 +64,14 @@ function expectBaseOnTop(
   }
 }
 
-for (const theme of ['day', 'night'] as const) {
+describe('Room View placement', () => {
   for (const item of furnitureCatalog) {
-    describe(`${item.name} in the ${theme} room`, () => {
+    describe(item.name, () => {
       it('keeps its whole base on its supporting surface at the defaults and drag limits', () => {
         for (const room of rooms) {
-          const floor = createRoomFloor(room, theme, room.wide);
+          const floor = createRoomFloor(room, room.wide);
           for (const art of Object.values(deskCutouts)) {
-            const wall = createWallPlacement(art, room, theme, room.wide)!;
+            const wall = createWallPlacement(art, room, room.wide)!;
             for (const t of [0, 0.5, 1]) {
               const desk = { art, geometry: wall.geometry(t) };
               const surface = furnitureSurface(item, floor, desk)!;
@@ -99,9 +99,9 @@ for (const theme of ['day', 'night'] as const) {
 
       it('requires a clear floor or a real tabletop for catalog drops', () => {
         const room = rooms[0];
-        const floor = createRoomFloor(room, theme, true);
+        const floor = createRoomFloor(room, true);
         const art = deskCutouts.oak;
-        const geometry = createWallPlacement(art, room, theme, true)!.geometry(0.5);
+        const geometry = createWallPlacement(art, room, true)!.geometry(0.5);
         const surface = furnitureSurface(item, floor, { art, geometry })!;
         const initial = surface.at(surface.defaultPosition)!;
         expect(surface.accepts(initial.contact)).toBe(true);
@@ -130,7 +130,7 @@ for (const theme of ['day', 'night'] as const) {
           const replacement = deskCutouts.chalk;
           const newDesk = {
             art: replacement,
-            geometry: createWallPlacement(replacement, room, theme, true)!.geometry(1),
+            geometry: createWallPlacement(replacement, room, true)!.geometry(1),
           };
           const otherSurface = furnitureSurface(item, floor, newDesk)!;
           const carried = otherSurface.at(moved.position)!;
@@ -141,16 +141,16 @@ for (const theme of ['day', 'night'] as const) {
       });
     });
   }
-}
+});
 
 it('scales the monitor against the average in-stock desk at its wall position', () => {
   const room = rooms[0];
   const monitor = furnitureCatalog[2];
   for (const stock of [Object.values(deskCutouts), [deskCutouts.oak], [deskCutouts.chalk]]) {
-    const floor = createRoomFloor(room, 'day', room.wide, stock);
+    const floor = createRoomFloor(room, room.wide, stock);
     const models = stock.map((art) => ({
       art,
-      wall: createWallPlacement(art, room, 'day', room.wide)!,
+      wall: createWallPlacement(art, room, room.wide)!,
     }));
     for (const { art, wall } of models) {
       for (const requestedT of [0, 0.5, 1]) {
@@ -169,10 +169,10 @@ it('scales the monitor against the average in-stock desk at its wall position', 
 
 it('keeps both chairs in scale with the desks in shallow and tall rooms, even before adding a desk', () => {
   for (const room of rooms) {
-    const floor = createRoomFloor(room, 'day', room.wide);
+    const floor = createRoomFloor(room, room.wide);
     const desks = Object.values(deskCutouts).map((art) => ({
       art,
-      geometry: createWallPlacement(art, room, 'day', room.wide)!.geometry(0.5),
+      geometry: createWallPlacement(art, room, room.wide)!.geometry(0.5),
     }));
     const meanWidth = (desks[0].geometry.width + desks[1].geometry.width) / 2;
     for (const chair of furnitureCatalog.filter((item) => item.category === 'chair')) {
@@ -192,18 +192,16 @@ it('keeps both chairs in scale with the desks in shallow and tall rooms, even be
 
 it('leaves headroom for the larger monitor at both stops in the shallowest landscape framing', () => {
   const room = { width: 1000, height: 390 };
-  for (const theme of ['day', 'night'] as const) {
-    const floor = createRoomFloor(room, theme, true);
-    for (const art of Object.values(deskCutouts)) {
-      const wall = createWallPlacement(art, room, theme, true)!;
-      for (const t of [0, 1]) {
-        const surface = furnitureSurface(furnitureCatalog[2], floor, {
-          art,
-          geometry: wall.geometry(t),
-        })!;
-        for (const x of [0, 0.25, 0.38, 0.5, 0.75, 1]) {
-          expect(surface.at({ x, y: 0 })!.top).toBeGreaterThanOrEqual(0);
-        }
+  const floor = createRoomFloor(room, true);
+  for (const art of Object.values(deskCutouts)) {
+    const wall = createWallPlacement(art, room, true)!;
+    for (const t of [0, 1]) {
+      const surface = furnitureSurface(furnitureCatalog[2], floor, {
+        art,
+        geometry: wall.geometry(t),
+      })!;
+      for (const x of [0, 0.25, 0.38, 0.5, 0.75, 1]) {
+        expect(surface.at({ x, y: 0 })!.top).toBeGreaterThanOrEqual(0);
       }
     }
   }

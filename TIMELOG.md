@@ -2,7 +2,7 @@
 
 Every agent run logs its time here after it completes, adding to the running total. Times are hours and minutes only, in `Xh Ym` format.
 
-**Total time on this project: 7h 50m**
+**Total time on this project: 8h 15m**
 
 | Date       | Added  | Total  | Notes                                                                                                                                                                                                      |
 | ---------- | ------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -33,3 +33,5 @@ Every agent run logs its time here after it completes, adding to the running tot
 | 2026-12-07 | 0h 5m  | 7h 25m | Added the non-scrolling small-screen notice to the root layout and scaled the Home composition from its 1024px proportions. Checked all route responses and compiled styles.                               |
 | 2026-12-07 | 0h 5m  | 7h 30m | Reserved at least 64px between the Studio CTA row and the Home asterisk.                                                                                                                                   |
 | 2026-12-07 | 0h 20m | 7h 50m | Added the Studio asset loader and retry flow, replaced the Day and Night room photos, calibrated saved placements, and regenerated both Desk View walls.                                                   |
+| 2026-12-07 | 0h 15m | 8h 5m  | Aligned the Night room photo to Day, regenerated its Desk View wall, and fixed furniture movement when toggling lighting. Added image and saved-placement regression checks.                               |
+| 2026-12-07 | 0h 10m | 8h 15m | Kept catalog subtitles editorial, matched the disclosure chevrons, and made the photographed wall switch toggle Day/Night in Room View.                                                                    |

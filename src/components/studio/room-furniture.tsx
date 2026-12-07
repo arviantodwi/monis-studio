@@ -64,7 +64,7 @@ export function FurnitureCatalog({
 }: CatalogProps) {
   return categories.map(({ id, title, subtitle, Icon, color }) => {
     const expanded = open === id;
-    const selected = furnitureCatalog.find((item) => item.id === selection[id]?.id);
+    const selectedId = selection[id]?.id;
     const needsDesk = id !== 'chair' && !hasDesk;
     return (
       <section
@@ -77,7 +77,7 @@ export function FurnitureCatalog({
           aria-expanded={expanded}
           aria-controls={`${id}-options`}
           onClick={() => onToggle(id)}
-          className="flex w-full items-center gap-2.5 rounded-[18px] p-2.5 text-left focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:outline-none"
+          className="group flex w-full items-center gap-2.5 rounded-[18px] p-2.5 text-left text-studio-soft hover:text-studio-ink focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:outline-none"
         >
           <span className="flex size-9 shrink-0 items-center justify-center rounded-[15px]">
             <Icon className={`size-6 ${color}`} />
@@ -87,12 +87,10 @@ export function FurnitureCatalog({
               {title}
             </span>
             <span className="mt-0.5 block truncate text-[10px] leading-tight text-studio-muted">
-              {selected?.name ?? subtitle}
+              {subtitle}
             </span>
           </span>
-          <ChevronDownIcon
-            className={`size-[18px] shrink-0 text-studio-soft transition-transform ${expanded ? 'rotate-180' : ''}`}
-          />
+          <ChevronDownIcon className="w-2.5 shrink-0 transition-transform group-aria-expanded:rotate-180" />
         </button>
         {expanded && (
           <div id={`${id}-options`} className="studio-panel-in px-2.5 pb-2.5">
@@ -114,13 +112,13 @@ export function FurnitureCatalog({
                     id={`${item.id}-tile`}
                     type="button"
                     disabled={needsDesk}
-                    aria-pressed={item.id === selected?.id}
+                    aria-pressed={item.id === selectedId}
                     onClick={(event) => onSelect(event, item)}
                     onPointerDown={(event) => onGrab(event, item)}
                     className="group cursor-grab touch-none rounded-xl text-left select-none focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:outline-none active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <span
-                      className={`relative block h-16 rounded-xl bg-white ${selected?.id === item.id ? 'ring-2 ring-studio-accent' : 'group-hover:ring-1 group-hover:ring-studio-ink/15'}`}
+                      className={`relative block h-16 rounded-xl bg-white ${selectedId === item.id ? 'ring-2 ring-studio-accent' : 'group-hover:ring-1 group-hover:ring-studio-ink/15'}`}
                     >
                       <Image
                         {...catalogImage(furnitureImage(item))}

@@ -59,19 +59,78 @@ const photos = JSON.parse(
   await readFile(new URL('../src/components/studio/room-photos.json', import.meta.url), 'utf8'),
 );
 
-// Inverse perspective map from a frontal wall rectangle to the four corners
-// of the photographed wall. Its vertical edges are parallel in each photo.
-// Sample only plaster, above the sloping seam; no floor pixels are stretched.
-async function background(theme, file, left, right, topLeft, topRight, bottomLeft, bottomRight) {
-  const original = path.join(source, file);
-  const { data, info } = await sharp(original)
-    .toColourspace('srgb')
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  if (info.width !== photos.native.width || info.height !== photos.native.height) {
-    throw new Error(`Remeasure the placement guides for ${file} (${info.width} × ${info.height}).`);
+// Paired [Day, original Night] pixels in the 1376 × 768 fills. Across each
+// column, match the sill or rear wall seam and a foreground landmark (ottoman,
+// rug or lower step). Pin the outer frame so the correction leaves no gaps.
+const nightColumns = [
+  { x: [0, 0], seam: [674, 677], foreground: [722, 726] },
+  { x: [107, 110], seam: [647, 652.5], foreground: [701, 705] },
+  { x: [240, 243], seam: [623.4, 627.8], foreground: [666, 669] },
+  { x: [351, 354.5], seam: [603.4, 607.4], foreground: [704, 707.5] },
+  { x: [450, 454], seam: [585.8, 589.1], foreground: [671, 674] },
+  { x: [502, 507.5], seam: [585.4, 587.7], foreground: [657, 659.5] },
+  { x: [1097, 1106], seam: [675.9, 681], foreground: [707.6, 711.7] },
+  { x: [1164, 1172], seam: [686, 691], foreground: [719.6, 723.4] },
+  { x: [1375, 1375], seam: [726, 728.6], foreground: [757.3, 759.6] },
+];
+
+function mix(a, b, t) {
+  return a + (b - a) * t;
+}
+
+// Bilinear sampling from the RGB source, including its last row and column.
+function sample(data, info, x, y, pixels, dest) {
+  const left = Math.min(Math.floor(x), info.width - 2);
+  const top = Math.min(Math.floor(y), info.height - 2);
+  const dx = x - left;
+  const dy = y - top;
+  const first = (top * info.width + left) * 3;
+  const second = first + info.width * 3;
+  for (let c = 0; c < 3; c++) {
+    const upper = mix(data[first + c], data[first + 3 + c], dx);
+    const lower = mix(data[second + c], data[second + 3 + c], dx);
+    pixels[dest + c] = Math.round(mix(upper, lower, dy));
   }
+}
+
+function alignNight(data, info) {
+  const pixels = Buffer.alloc(data.length);
+  let column = 1;
+  for (let x = 0; x < info.width; x++) {
+    if (x > nightColumns[column].x[0]) column++;
+    const left = nightColumns[column - 1];
+    const right = nightColumns[column];
+    const t = (x - left.x[0]) / (right.x[0] - left.x[0]);
+    const sourceX = mix(left.x[1], right.x[1], t);
+    const rows = [
+      [0, 0],
+      [32, 31], // Top of the door frame
+      [395, 395], // Light switch
+      left.seam.map((v, i) => mix(v, right.seam[i], t)),
+      left.foreground.map((v, i) => mix(v, right.foreground[i], t)),
+      [info.height - 1, info.height - 1],
+    ];
+    let row = 1;
+    for (let y = 0; y < info.height; y++) {
+      if (y > rows[row][0]) row++;
+      const [from, sourceFrom] = rows[row - 1];
+      const [to, sourceTo] = rows[row];
+      const sourceY = mix(sourceFrom, sourceTo, (y - from) / (to - from));
+      sample(data, info, sourceX, sourceY, pixels, (y * info.width + x) * 3);
+    }
+  }
+  return pixels;
+}
+
+// Inverse perspective map from a frontal wall rectangle to the four corners
+// of the Day wall, in Pencil guide coordinates. Both photos now share this crop.
+function deskViewWall(data, info) {
+  const left = 501,
+    right = 1075;
+  const topLeft = 146,
+    topRight = 94;
+  const bottomLeft = 566,
+    bottomRight = 652;
   const scale = info.width / photos.guide.width;
   const offsetY = (info.height - photos.guide.height * scale) / 2;
   const width = Math.round(750 * scale);
@@ -84,27 +143,34 @@ async function background(theme, file, left, right, topLeft, topRight, bottomLef
     const sx = (left + weight * (right - left)) * scale;
     const top = topLeft + weight * (topRight - topLeft);
     const bottom = bottomLeft + weight * (bottomRight - bottomLeft);
-    const ix = Math.floor(sx),
-      dx = sx - ix;
     for (let y = 0; y < height; y++) {
       const sy = (top + ((y + 0.5) / height) * (bottom - top)) * scale + offsetY;
-      const iy = Math.floor(sy),
-        dy = sy - iy;
-      for (let c = 0; c < 3; c++) {
-        const a = (iy * info.width + ix) * 3 + c;
-        const b = a + info.width * 3;
-        const upper = data[a] + dx * (data[a + 3] - data[a]);
-        const lower = data[b] + dx * (data[b + 3] - data[b]);
-        pixels[(y * width + x) * 3 + c] = Math.round(upper + dy * (lower - upper));
-      }
+      sample(data, info, sx, sy, pixels, (y * width + x) * 3);
     }
   }
-  await copyFile(original, path.join(publicDir, photos[theme].room));
-  await sharp(pixels, { raw: { width, height, channels: 3 } })
-    .webp({ quality: 93 })
-    .toFile(path.join(publicDir, photos[theme].wall));
+  return sharp(pixels, { raw: { width, height, channels: 3 } }).webp({ quality: 93 });
 }
 
 // Pencil image fills T9rUmM (Day) and VgC5a (Night).
-await background('day', 'image1.jpeg', 501, 1075, 146, 94, 566, 652);
-await background('night', 'image2.jpeg', 504, 1085, 148, 96, 569, 655);
+for (const [theme, file] of [
+  ['day', 'image1.jpeg'],
+  ['night', 'image2.jpeg'],
+]) {
+  const original = path.join(source, file);
+  const { data, info } = await sharp(original)
+    .toColourspace('srgb')
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  if (info.width !== photos.native.width || info.height !== photos.native.height) {
+    throw new Error(`Remeasure the placement guides for ${file} (${info.width} × ${info.height}).`);
+  }
+  const roomPath = path.join(publicDir, photos[theme].room);
+  const pixels = theme === 'night' ? alignNight(data, info) : data;
+  if (theme === 'day') {
+    await copyFile(original, roomPath);
+  } else {
+    await sharp(pixels, { raw: info }).webp({ quality: 95, smartSubsample: true }).toFile(roomPath);
+  }
+  await deskViewWall(pixels, info).toFile(path.join(publicDir, photos[theme].wall));
+}
