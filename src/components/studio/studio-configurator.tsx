@@ -2,7 +2,8 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { desktopQuery } from '@/components/desktop-viewport';
 import { ChevronDownIcon, DeskIcon, MoreVerticalIcon, MoonIcon, SunIcon } from '@/components/icons';
 import {
   availableDesk,
@@ -21,14 +22,10 @@ import {
   type FurniturePose,
   type SupportingDesk,
 } from './furniture-placement';
-import {
-  deskViewFrame,
-  deskViewImage,
-  deskViewSurface,
-  frontDeskGeometry,
-} from './desk-view-placement';
+import { deskViewFrame, deskViewSurface, frontDeskGeometry } from './desk-view-placement';
 import { FurnitureCatalog, PlacedFurniture } from './room-furniture';
 import { StudioCartPreview } from './studio-cart-preview';
+import { catalogImage, placedDeskImage, studioLogo } from './studio-images';
 import { PlacedDeskPiece, StudioBackdrop } from './studio-scene';
 import { emptySetup, formatRent, removeSetupItem } from './studio-setup';
 import { useStudioSetup } from './studio-setup-provider';
@@ -144,12 +141,12 @@ export default function StudioConfigurator() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [moreOpen]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = roomRef.current;
     const controls = controlsRef.current;
     const catalog = catalogRef.current;
     if (!element || !controls || !catalog) return;
-    const query = window.matchMedia('(min-width: 1024px)');
+    const query = window.matchMedia(desktopQuery);
     const update = () => {
       const room = element.getBoundingClientRect();
       const bar = controls.getBoundingClientRect();
@@ -524,13 +521,13 @@ export default function StudioConfigurator() {
   return (
     <div
       data-theme={theme}
-      className="studio-theme flex min-h-svh flex-col gap-3 bg-studio-page p-3 text-studio-ink transition-colors duration-500 sm:p-4 lg:h-svh lg:min-h-[calc(var(--studio-room-min-height)+108px)] lg:overflow-hidden lg:p-5"
+      className="studio-theme studio-reveal flex min-h-svh flex-col gap-3 bg-studio-page p-3 text-studio-ink transition-colors duration-500 sm:p-4 lg:h-svh lg:min-h-[calc(var(--studio-room-min-height)+108px)] lg:overflow-hidden lg:p-5"
     >
       <header className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[24px] bg-studio-bar py-2.5 pr-3 pl-4 transition-colors duration-500 md:h-14 md:flex-nowrap md:py-0 md:pr-4">
         <div className="flex min-w-0 flex-1 items-center gap-3 pl-1">
           <Link href="/" aria-label="monis Studio home" className="shrink-0">
             <Image
-              src={theme === 'day' ? '/brand/monis-studio.svg' : '/brand/monis-studio-night.svg'}
+              {...studioLogo(theme)}
               width={151}
               height={33}
               alt="monis Studio"
@@ -661,7 +658,7 @@ export default function StudioConfigurator() {
           {placedDesk && placedGeometry && (
             <PlacedDeskPiece
               name={placedDesk.name}
-              image={deskView ? placedDesk.art.front.image : placedDesk.art.image}
+              image={placedDeskImage(placedDesk.art, deskView)}
               geometry={
                 frame
                   ? frontDeskGeometry(placedDesk.art.front, frame, placedGeometry.t)
@@ -677,7 +674,7 @@ export default function StudioConfigurator() {
           {deskDrag && dragGeometry && (
             <PlacedDeskPiece
               name={deskDrag.desk.name}
-              image={deskView ? deskDrag.desk.art.front.image : deskDrag.desk.art.image}
+              image={placedDeskImage(deskDrag.desk.art, deskView)}
               geometry={
                 frame
                   ? frontDeskGeometry(deskDrag.desk.art.front, frame, dragGeometry.t)
@@ -698,7 +695,7 @@ export default function StudioConfigurator() {
               key={item.id}
               item={item}
               pose={pose}
-              image={deskView ? deskViewImage(item) : undefined}
+              deskView={deskView}
               dimmed={dimmed}
               flipped={facesAway(item.category, pose.contact.x, deskCenterX, monitorContactX)}
               hidden={
@@ -715,7 +712,7 @@ export default function StudioConfigurator() {
             <PlacedFurniture
               item={drag.item}
               pose={drag.pose}
-              image={deskView ? deskViewImage(drag.item) : undefined}
+              deskView={deskView}
               dimmed={dimmed}
               preview={drag.valid ? 'valid' : 'invalid'}
               flipped={facesAway(
@@ -845,11 +842,11 @@ export default function StudioConfigurator() {
                         }`}
                       >
                         <Image
-                          src={desk.image}
+                          {...catalogImage(desk.image)}
                           alt=""
                           fill
                           draggable={false}
-                          sizes="(max-width: 1023px) 50vw, 130px"
+                          loading="eager"
                           className={`transition-transform duration-300 ${
                             desk.available ? 'object-contain' : 'object-cover opacity-[0.45]'
                           } ${desk.available ? 'group-hover:scale-[1.02]' : ''}`}

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import StudioConfigurator from '@/components/studio/studio-configurator';
+import { StudioEntry } from '@/components/studio/studio-entry';
 
 export const metadata: Metadata = {
   title: 'Studio',
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function StudioPage() {
-  return <StudioConfigurator />;
+  return <StudioEntry />;
 }

@@ -14,6 +14,7 @@ import {
   type FurniturePose,
   type FurnitureSelection,
 } from './furniture-placement';
+import { catalogImage, placedFurnitureImage } from './studio-images';
 import { formatRent } from './studio-setup';
 
 const categories = [
@@ -122,10 +123,10 @@ export function FurnitureCatalog({
                       className={`relative block h-16 rounded-xl bg-white ${selected?.id === item.id ? 'ring-2 ring-studio-accent' : 'group-hover:ring-1 group-hover:ring-studio-ink/15'}`}
                     >
                       <Image
-                        src={furnitureImage(item)}
+                        {...catalogImage(furnitureImage(item))}
                         alt=""
                         fill
-                        sizes="(max-width: 1023px) 50vw, 130px"
+                        loading="eager"
                         draggable={false}
                         className="object-contain p-1"
                       />
@@ -150,7 +151,7 @@ type PieceProps = {
   hidden?: boolean;
   preview?: 'valid' | 'invalid';
   flipped?: boolean;
-  image?: string;
+  deskView: boolean;
   dimmed?: boolean;
   onGrab?: GrabFurniture;
   onKeyDown?: (event: React.KeyboardEvent, item: FurnitureItem, pose: FurniturePose) => void;
@@ -167,7 +168,7 @@ export function PlacedFurniture({
   hidden,
   preview,
   flipped,
-  image = furnitureImage(item),
+  deskView,
   dimmed,
   onGrab,
   onKeyDown,
@@ -189,10 +190,10 @@ export function PlacedFurniture({
       }}
     >
       <Image
-        src={image}
+        {...placedFurnitureImage(item, deskView)}
         alt=""
         fill
-        sizes={`${Math.ceil(pose.width)}px`}
+        loading="eager"
         draggable={false}
         className={`object-contain drop-shadow-[0_2px_2px_rgba(45,28,12,0.18)] group-focus-within:drop-shadow-[0_0_2px_var(--studio-accent)] ${dimmed && item.category !== 'monitor' ? 'brightness-[.77] saturate-[.87]' : ''}`}
       />

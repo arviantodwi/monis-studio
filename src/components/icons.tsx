@@ -16,6 +16,14 @@ function Svg({ viewBox, children, ...props }: IconProps) {
   );
 }
 
+export function AsteriskIcon(props: IconProps) {
+  return (
+    <Svg viewBox="0 0 20.2 20.2" {...props}>
+      <path d="M10.1 11.56l8.39 0.2a1.66 1.66 0 0 0 0-3.32l-8.39 0.2z m-1.03-0.43l5.79 6.08a1.66 1.66 0 0 0 2.35-2.35l-6.08-5.79z m-0.43-1.03l-0.2 8.39a1.66 1.66 0 0 0 3.32 0l-0.2-8.39z m0.43-1.03l-6.08 5.79a1.66 1.66 0 0 0 2.35 2.35l5.79-6.08z m1.03-0.43l-8.39-0.2a1.66 1.66 0 0 0 0 3.32l8.39-0.2z m1.03 0.43l-5.79-6.08a1.66 1.66 0 0 0-2.35 2.35l6.08 5.79z m0.43 1.03l0.2-8.39a1.66 1.66 0 0 0-3.32 0l0.2 8.39z m-0.43 1.03l6.08-5.79a1.66 1.66 0 0 0-2.35-2.35l-5.79 6.08z" />
+    </Svg>
+  );
+}
+
 export function ArrowRightIcon(props: IconProps) {
   return (
     <Svg viewBox="0 0 9.9922 9.9903" {...props}>

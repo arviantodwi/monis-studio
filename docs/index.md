@@ -2,7 +2,7 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: 41d62ba + local viewport and home page changes @ 2026-12-07 -->
+<!-- verified against: 537a238 + local Studio loading and room photo changes @ 2026-12-07 -->
 
 ## Stack
 
@@ -41,6 +41,14 @@ The headline's product name cycles Chair → Desk → Monitor → Lamp in `src/c
 
 A hidden "Monitor" measure reserves the widest word's width, so the buttons below stay in place as the word changes. The headline scales to the width of the copy column to keep "Signature" and the product name on the same line. A zero-size probe marks their shared baseline and sets the squash's `--hero-baseline` transform origin. With reduced motion, the headline stays on "Chair". Screen readers get one stable sentence listing all four products.
 
+## Entering the Studio
+
+`/studio` shows **Preparing your studio** until the saved setup is restored, the workspace fonts are ready, and the images for both lighting modes, both views, and the catalog have decoded. The progress bar counts completed resources. The Monis asterisk turns while loading and stays still with reduced motion.
+
+`src/components/studio/studio-images.ts` supplies the same image paths and responsive sizes to the loader and the scene. `studio-preload.ts` uses Next's `getImageProps` to let the browser select each variant, including the different sizes of catalog and placed furniture. A failed image keeps the workspace hidden; **Retry** loads the missing images, while a failed font needs a page reload.
+
+A return visit at the same viewport width and pixel density reuses decoded resources. Leaving stops new requests from being scheduled. The workspace loading boundary is scoped to `src/app/studio/(workspace)/`: opening `/studio/cart` directly or visiting on a screen below 1024px does not start the scene loader.
+
 ## Studio desk placement
 
 The desk only slides along the wall. Dropping a catalog desk anywhere on the yellow floor snaps it to the wall at that horizontal position. Both rear foot pads follow the floor-side edge of Pencil’s red guide (`VYVM1` for Day, `l4otb` for Night), keeping the tabletop against the wall even when the pointer moves toward the foreground.
@@ -48,6 +56,8 @@ The desk only slides along the wall. Dropping a catalog desk anywhere on the yel
 The **outer edge of the left rear foot** stops at the guide’s left end. The left front foot and tabletop can extend past it. The **right tabletop edge** stops at the guide’s right end. If a photo crops an endpoint, that contact stops at the visible room edge instead.
 
 `src/components/studio/desk-placement.ts` records the rear pads in source-image pixels and matches their angle to the wall while keeping the legs vertical. Remeasure the pads if a cutout changes. The preview, release, keyboard movement, and restored setup use the same geometry.
+
+Room View uses the original 1376 × 768 JPEG fills of Pencil nodes `T9rUmM` (Day) and `VgC5a` (Night). The 1352 × 760 guides still define desk travel and saved chair coordinates. To register them with the new photos, scale by `1376 / 1352`, center the vertical crop (about 2.75 native pixels per edge), then apply the same bottom-aligned cover fit as the backdrop. `src/components/studio/room-photos.json` holds the two image frames and asset paths.
 
 Once a desk is in the room, only the pointer’s horizontal position moves it. The pointer can travel above the wall, across controls, or outside the room; releasing keeps the previewed position. Escape and pointer cancellation restore the previous position, and lifting a second finger does not end the drag.
 
@@ -74,7 +84,7 @@ Desk View looks straight at the same setup. Its camera frames the front of the O
 - **Chair:** A selected chair appears in the foreground even when parked across the room or when it is the only item. The back-facing mesh (`RMZWy`) and upholstered (`tMvdt`) cutouts show the upper 55% of the measured backrest (429 of 780 and 416 of 755 source pixels). Their scale comes from the original 72 cm caster span. The chair keeps its side of the desk and mirrors on the right; entering or leaving the view does not change its saved floor spot.
 - **Editing:** Click a catalog tile, drag it onto the tabletop or into the chair foreground, or move an existing piece with the arrow keys. Shift takes a larger step; Escape cancels a drag. Backrests move horizontally in this view, retaining room depth where the wheels fit. Change depth in Room View.
 
-The front artwork and the two flat wall textures ship in `public/studio/deskview/`. To regenerate them, run `node scripts/build-deskview-assets.mjs "<folder containing the Pencil image fills>"`. The app does not need Pencil or the original design folder at runtime.
+The front artwork and the two 763 × 494 wall textures ship in `public/studio/deskview/`. To copy the Room View JPEGs and regenerate only the perspective-corrected walls, run `node scripts/build-deskview-assets.mjs "<folder containing the Pencil image fills>" --backgrounds-only`. Omit the flag to also rebuild the front-facing furniture. The app does not need Pencil or the source folder at runtime.
 
 ## Rental cart
 

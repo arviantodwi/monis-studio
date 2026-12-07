@@ -1,3 +1,5 @@
+import roomPhotos from './room-photos.json';
+
 export type Theme = 'day' | 'night';
 export type Point = { x: number; y: number };
 export type RoomSize = { width: number; height: number };
@@ -87,10 +89,9 @@ export const deskCutouts = {
 
 const modeledDesks = Object.values(deskCutouts);
 
-// Source pixels in the 1352 × 760 room photos. The upper edge of each yellow
+// Pencil guide pixels, also the coordinate system used by saved setups. The upper edge of each yellow
 // polygon runs from the glass door to the step at the right end of the wall.
-const PHOTO_WIDTH = 1352;
-const PHOTO_HEIGHT = 760;
+const { width: PHOTO_WIDTH, height: PHOTO_HEIGHT } = roomPhotos.guide;
 const DESK_ROOM_WIDTH_FRACTION = 0.32;
 const guides = {
   day: {
@@ -159,10 +160,16 @@ function floorY(x: number, upper: (typeof guides)[Theme]['upper']) {
 
 function projectRoom(room: RoomSize, theme: Theme, wide: boolean) {
   const guide = guides[theme];
-  const photoScale = Math.max(room.width / PHOTO_WIDTH, room.height / PHOTO_HEIGHT);
-  const photoLeft = (room.width - PHOTO_WIDTH * photoScale) * (wide ? 0.5 : 0.36);
-  const photoTop = room.height - PHOTO_HEIGHT * photoScale;
-  const bottom = photoTop + guide.bottom * photoScale;
+  const native = roomPhotos.native;
+  const cover = Math.max(room.width / native.width, room.height / native.height);
+  // The replacement JPEGs match the guide width and crop ~2.75 native rows
+  // off each end vertically. Apply object-cover to the JPEG, not the guide.
+  const guideScale = native.width / PHOTO_WIDTH;
+  const guideTop = (native.height - PHOTO_HEIGHT * guideScale) / 2;
+  const photoScale = guideScale * cover;
+  const photoLeft = (room.width - native.width * cover) * (wide ? 0.5 : 0.36);
+  const photoTop = room.height - native.height * cover + guideTop * cover;
+  const bottom = Math.min(room.height, photoTop + guide.bottom * photoScale);
   const project = ([x, y]: readonly [number, number]) => ({
     x: photoLeft + x * photoScale,
     y: photoTop + y * photoScale,

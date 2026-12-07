@@ -1,0 +1,110 @@
+import { getImageProps } from 'next/image';
+import { desktopQuery } from '../desktop-viewport';
+import { studioImages, type StudioImage } from './studio-images';
+
+export type StudioProgress = {
+  ready: number;
+  total: number;
+  status: 'loading' | 'ready' | 'error';
+  reloadOnRetry?: boolean;
+};
+
+async function decodeImage(source: StudioImage) {
+  const { props } = getImageProps({ ...source, alt: '', fill: true, loading: 'eager' });
+  const image = new Image();
+  if (props.sizes) image.sizes = props.sizes;
+  if (props.srcSet) image.srcset = props.srcSet;
+  image.src = props.src;
+  await image.decode();
+  // Keep the decoded candidate without letting a cached, off-screen image
+  // start new Studio downloads on a different route or a narrow screen.
+  if (image.srcset) {
+    image.src = image.currentSrc;
+    image.srcset = '';
+  }
+  return image;
+}
+
+async function loadStudioFonts() {
+  const family = getComputedStyle(document.body).fontFamily;
+  await Promise.all(
+    [400, 500, 600, 700].map((weight) => document.fonts.load(`${weight} 16px ${family}`)),
+  );
+  return null;
+}
+
+type Resource = { key: string; load: () => Promise<HTMLImageElement | null> };
+const fontKey = 'studio-fonts';
+const resources: Resource[] = [
+  { key: fontKey, load: loadStudioFonts },
+  ...Array.from(studioImages, ([key, source]) => ({ key, load: () => decodeImage(source) })),
+];
+
+// Retain decoded images for warm returns, but only for one viewport and DPR.
+function newCache(viewport: string) {
+  return {
+    viewport,
+    decoded: new Map<string, HTMLImageElement | null>(),
+    pending: new Map<string, Promise<void>>(),
+  };
+}
+
+let cache = newCache('');
+function request(resource: Resource, batch: typeof cache) {
+  if (batch.decoded.has(resource.key)) return;
+  const pending = batch.pending.get(resource.key);
+  if (pending) return pending;
+  const task = resource
+    .load()
+    .then((result) => {
+      batch.decoded.set(resource.key, result);
+    })
+    .finally(() => {
+      batch.pending.delete(resource.key);
+    });
+  batch.pending.set(resource.key, task);
+  return task;
+}
+
+export async function prepareStudio(
+  signal: AbortSignal,
+  report: (progress: StudioProgress) => void,
+) {
+  const viewport = () => `${window.innerWidth}@${window.devicePixelRatio}`;
+  while (!signal.aborted && window.matchMedia(desktopQuery).matches) {
+    if (cache.viewport !== viewport()) cache = newCache(viewport());
+    const batch = cache;
+    const missing = resources.filter((resource) => !batch.decoded.has(resource.key));
+    const update = (status: StudioProgress['status']) =>
+      report({
+        ready: batch.decoded.size,
+        total: resources.length,
+        status,
+        // A CSS FontFace that failed stays in its error state for this document.
+        reloadOnRetry: status === 'error' && !batch.decoded.has(fontKey),
+      });
+    if (!missing.length) {
+      update('ready');
+      return;
+    }
+
+    update('loading');
+    let next = 0;
+    async function worker() {
+      while (!signal.aborted && next < missing.length && batch.viewport === viewport()) {
+        const resource = missing[next++];
+        try {
+          await request(resource, batch);
+        } catch {
+          // Leave failed resources out of the cache so Retry requests only those.
+        }
+        if (!signal.aborted) update('loading');
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(4, missing.length) }, worker));
+    if (!signal.aborted && batch.viewport === viewport()) {
+      update(batch.decoded.size === resources.length ? 'ready' : 'error');
+      return;
+    }
+  }
+}

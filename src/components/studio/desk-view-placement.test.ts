@@ -27,6 +27,12 @@ const layouts = [
     wide: true,
   },
   {
+    // The workspace inside a 1024 × 768 desktop viewport.
+    room: { width: 984, height: 660 },
+    stage: { left: 16, top: 110, width: 648, height: 550 },
+    wide: true,
+  },
+  {
     room: { width: 366, height: 371 },
     stage: { left: 0, top: 72, width: 366, height: 299 },
     wide: false,

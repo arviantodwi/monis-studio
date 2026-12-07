@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore, type ReactNode } from 'react';
 
-const desktopQuery = '(min-width: 1024px)';
+export const desktopQuery = '(min-width: 1024px)';
 
 function subscribe(onChange: () => void) {
   const viewport = window.matchMedia(desktopQuery);

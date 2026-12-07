@@ -1,0 +1,12 @@
+{
+  "guide": { "width": 1352, "height": 760 },
+  "native": { "width": 1376, "height": 768 },
+  "day": {
+    "room": "/studio/room-day.jpeg",
+    "wall": "/studio/deskview/plaster-day.webp"
+  },
+  "night": {
+    "room": "/studio/room-night.jpeg",
+    "wall": "/studio/deskview/plaster-night.webp"
+  }
+}

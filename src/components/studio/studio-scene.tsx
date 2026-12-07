@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { CloseIcon } from '../icons';
 import { type DeskGeometry, type Theme } from './desk-placement';
+import { backdropImage, type StudioImage } from './studio-images';
 
 export function StudioBackdrop({
   deskView,
@@ -24,16 +25,11 @@ export function StudioBackdrop({
       {(['day', 'night'] as const).map((lighting) => (
         <Image
           key={lighting}
-          src={
-            deskView
-              ? `/studio/deskview/wall-${lighting}.webp`
-              : `/studio/image-${lighting === 'day' ? 1 : 2}.png`
-          }
+          {...backdropImage(lighting, deskView)}
           alt=""
           draggable={false}
           fill
           loading="eager"
-          sizes="100vw"
           className={`object-cover transition-opacity duration-700 ${theme === lighting ? 'opacity-100' : 'opacity-0'}`}
           style={{ objectPosition }}
         />
@@ -45,7 +41,7 @@ export function StudioBackdrop({
 
 type DeskProps = {
   name: string;
-  image: string;
+  image: StudioImage;
   geometry: DeskGeometry;
   dimmed: boolean;
   hidden?: boolean;
@@ -89,10 +85,10 @@ export function PlacedDeskPiece({
         onKeyDown={onKeyDown}
       >
         <Image
-          src={image}
+          {...image}
           alt=""
           fill
-          sizes={`${Math.ceil(geometry.width)}px`}
+          loading="eager"
           draggable={false}
           className={`pointer-events-none object-cover object-top drop-shadow-[0_2px_3px_rgba(45,28,12,0.20)] ${dimmed ? 'brightness-[.77] saturate-[.87]' : ''}`}
         />

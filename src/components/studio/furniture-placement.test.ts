@@ -20,6 +20,7 @@ import {
 const rooms = [
   { width: 1352, height: 760, wide: true },
   { width: 1410, height: 445, wide: true },
+  { width: 984, height: 660, wide: true },
   { width: 366, height: 371, wide: false },
   { width: 320, height: 480, wide: false },
 ];

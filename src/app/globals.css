@@ -156,6 +156,38 @@ body {
   display: none;
 }
 
+.studio-load-progress {
+  appearance: none;
+  background: var(--studio-control);
+  color: var(--studio-accent-text);
+}
+
+.studio-load-progress::-webkit-progress-bar {
+  background: var(--studio-control);
+}
+
+.studio-load-progress::-webkit-progress-value {
+  background: var(--studio-accent-text);
+}
+
+.studio-load-progress::-moz-progress-bar {
+  background: var(--studio-accent-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-reveal {
+    animation: studio-reveal 200ms ease-out;
+  }
+  @keyframes studio-reveal {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
 .studio-shade {
   height: 45.45%;
   background: linear-gradient(to top, var(--studio-shade), transparent);

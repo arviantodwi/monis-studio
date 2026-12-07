@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { HeroHeadline } from '@/components/home/hero-headline';
-import { ArrowRightIcon, ShoppingBagIcon } from '@/components/icons';
+import { ArrowRightIcon, AsteriskIcon, ShoppingBagIcon } from '@/components/icons';
 
 export default function HomePage() {
   return (
@@ -90,17 +90,7 @@ export default function HomePage() {
           </div>
 
           <div className="flex w-[calc(116*var(--home-unit))] flex-col gap-[calc(6*var(--home-unit))] pt-[64px]">
-            <svg
-              viewBox="0 0 20.2 20.2"
-              fill="none"
-              aria-hidden="true"
-              className="size-[calc(20.2*var(--home-unit))] text-home-olive"
-            >
-              <path
-                d="M10.1 11.56l8.39 0.2a1.66 1.66 0 0 0 0-3.32l-8.39 0.2z m-1.03-0.43l5.79 6.08a1.66 1.66 0 0 0 2.35-2.35l-6.08-5.79z m-0.43-1.03l-0.2 8.39a1.66 1.66 0 0 0 3.32 0l-0.2-8.39z m0.43-1.03l-6.08 5.79a1.66 1.66 0 0 0 2.35 2.35l5.79-6.08z m1.03-0.43l-8.39-0.2a1.66 1.66 0 0 0 0 3.32l8.39-0.2z m1.03 0.43l-5.79-6.08a1.66 1.66 0 0 0-2.35 2.35l6.08 5.79z m0.43 1.03l0.2-8.39a1.66 1.66 0 0 0-3.32 0l0.2 8.39z m-0.43 1.03l6.08-5.79a1.66 1.66 0 0 0-2.35-2.35l-5.79 6.08z"
-                fill="currentColor"
-              />
-            </svg>
+            <AsteriskIcon className="size-[calc(20.2*var(--home-unit))] text-home-olive" />
             <p className="text-[calc(9*var(--home-unit))]/[1.45] font-semibold tracking-[0.022em] text-home-ink uppercase">
               Professionalism and attention since 2023
             </p>

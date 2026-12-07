@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { createWallPlacement, deskCutouts } from './desk-placement';
+import { createRoomFloor, createWallPlacement, deskCutouts } from './desk-placement';
 
+// Pencil's two surveyed wall segments in the replacement JPEGs' native frame.
 const rooms = {
-  day: { left: 495.5, right: 1078, back: [493.5, 578], step: 667 },
-  night: { left: 499, right: 1086, back: [498.5, 579.5], step: 670 },
+  day: { left: 504.296, right: 1097.136, back: [502.26, 585.515], step: 676.095 },
+  night: { left: 507.858, right: 1105.278, back: [507.349, 587.041], step: 679.148 },
 } as const;
 
 for (const [name, art] of Object.entries(deskCutouts)) {
   for (const theme of ['day', 'night'] as const) {
     describe(`${name} in the ${theme} room`, () => {
       const floor = rooms[theme];
-      const wall = createWallPlacement(art, { width: 1352, height: 760 }, theme, true)!;
+      const wall = createWallPlacement(art, { width: 1376, height: 768 }, theme, true)!;
 
       it('keeps both rear feet on the wall, including at both stops', () => {
         const left = wall.geometry(-1);
@@ -45,12 +46,31 @@ for (const [name, art] of Object.entries(deskCutouts)) {
       });
 
       it('recognizes the floor and the step for catalog drops', () => {
-        expect(wall.containsFloor({ x: 800, y: 627 })).toBe(true);
-        expect(wall.containsFloor({ x: 800, y: 755 })).toBe(true);
-        expect(wall.containsFloor({ x: 800, y: 220 })).toBe(false);
-        expect(wall.containsFloor({ x: 1100, y: 685 })).toBe(false);
-        expect(wall.containsFloor({ x: 1100, y: 740 })).toBe(true);
+        expect(wall.containsFloor({ x: 814, y: 630 })).toBe(false);
+        expect(wall.containsFloor({ x: 814, y: 636 })).toBe(true);
+        expect(wall.containsFloor({ x: 814, y: 765 })).toBe(true);
+        expect(wall.containsFloor({ x: 814, y: 770 })).toBe(false);
+        expect(wall.containsFloor({ x: 1120, y: 695 })).toBe(false);
+        expect(wall.containsFloor({ x: 1120, y: 750 })).toBe(true);
       });
     });
   }
 }
+
+it('projects saved chair coordinates and the ottoman through the same crop as the new photos', () => {
+  const saved = { x: 229 / 1352, y: 656 / 760 };
+  for (const room of [
+    { width: 1024, height: 850 },
+    { width: 1920, height: 700 },
+  ]) {
+    const cover = Math.max(room.width / 1376, room.height / 768);
+    const floor = createRoomFloor(room, 'day', true);
+    const contact = floor.fromPhoto(saved);
+    // The corner of the throw measured on the new photograph is (233.1, 664.9).
+    expect(contact.x).toBeCloseTo((room.width - 1376 * cover) / 2 + 233.1 * cover, 0);
+    expect(contact.y).toBeCloseTo(room.height - 768 * cover + 664.9 * cover, 0);
+    expect(floor.foreground).toContainEqual(contact);
+    expect(floor.toPhoto(contact).y).toBeCloseTo(saved.y);
+    expect(floor.bottom).toBeLessThanOrEqual(room.height);
+  }
+});
