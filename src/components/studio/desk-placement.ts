@@ -2,15 +2,18 @@ export type Theme = 'day' | 'night';
 export type Point = { x: number; y: number };
 export type RoomSize = { width: number; height: number };
 export type DeskGeometry = RoomSize & { t: number; left: number; top: number; shear: number };
-export type DeskCutout = {
+export type DeskFace = {
   image: string;
   width: number;
   height: number;
+  // Clockwise from the back left, measured on the upper face (above the trim).
+  tabletop: readonly [Point, Point, Point, Point];
+};
+export type DeskCutout = DeskFace & {
+  front: DeskFace;
   catalogWidthsCm: readonly [number, number?];
   leftRearFoot: Point;
   rightRearFoot: Point;
-  // Clockwise from the back left, measured on the upper face (above the trim).
-  tabletop: readonly [Point, Point, Point, Point];
   // Floor silhouette beneath the overhang, from the front left to the back right.
   floorFront: readonly [Point, Point, Point];
 };
@@ -38,6 +41,17 @@ export const deskCutouts = {
       { x: 550, y: 495 },
       { x: 796, y: 414 },
     ],
+    front: {
+      image: '/studio/deskview/oak.png',
+      width: 894,
+      height: 505,
+      tabletop: [
+        { x: 101, y: 2 },
+        { x: 793, y: 2 },
+        { x: 888, y: 39 },
+        { x: 5, y: 39 },
+      ],
+    },
   },
   chalk: {
     image: '/studio/desks/placed-chalk.png',
@@ -57,6 +71,17 @@ export const deskCutouts = {
       { x: 716, y: 542 },
       { x: 941, y: 467 },
     ],
+    front: {
+      image: '/studio/deskview/chalk.png',
+      width: 1000,
+      height: 564,
+      tabletop: [
+        { x: 88, y: 2 },
+        { x: 911, y: 2 },
+        { x: 996, y: 52 },
+        { x: 6, y: 52 },
+      ],
+    },
   },
 } as const satisfies Record<string, DeskCutout>;
 

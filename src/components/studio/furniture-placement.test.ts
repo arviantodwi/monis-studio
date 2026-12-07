@@ -8,6 +8,7 @@ import {
   type RoomFloor,
 } from './desk-placement';
 import {
+  baseContactPoints,
   furnitureCatalog,
   furnitureSurface,
   restoreFurniture,
@@ -52,14 +53,12 @@ function expectBaseOnTop(
   desk: SupportingDesk,
 ) {
   const scale = pose.width / item.width;
-  for (const x of [item.base.left, item.base.right]) {
-    for (const y of [item.base.top, item.base.bottom]) {
-      const foot = inDeskPixels({ x: pose.left + x * scale, y: pose.top + y * scale }, desk);
-      for (const [index, a] of desk.art.tabletop.entries()) {
-        const b = desk.art.tabletop[(index + 1) % 4];
-        const side = (b.x - a.x) * (foot.y - a.y) - (b.y - a.y) * (foot.x - a.x);
-        expect(side).toBeGreaterThanOrEqual(-1e-6);
-      }
+  for (const { x, y } of baseContactPoints(item.base)) {
+    const foot = inDeskPixels({ x: pose.left + x * scale, y: pose.top + y * scale }, desk);
+    for (const [index, a] of desk.art.tabletop.entries()) {
+      const b = desk.art.tabletop[(index + 1) % 4];
+      const side = (b.x - a.x) * (foot.y - a.y) - (b.y - a.y) * (foot.x - a.x);
+      expect(side).toBeGreaterThanOrEqual(-1e-6);
     }
   }
 }

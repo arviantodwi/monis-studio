@@ -161,6 +161,22 @@ body {
       0 76%
     );
   }
+  [data-studio-view='desk'] [data-furniture-handle='monitor'] {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 72%,
+      53% 72%,
+      53% 96%,
+      64% 96%,
+      64% 100%,
+      36% 100%,
+      36% 96%,
+      47% 96%,
+      47% 72%,
+      0 72%
+    );
+  }
   [data-furniture-handle='lamp'] {
     clip-path: polygon(
       0 0,

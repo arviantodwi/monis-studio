@@ -1,0 +1,114 @@
+import Image from 'next/image';
+import { CloseIcon } from '../icons';
+import { type DeskGeometry, type Theme } from './desk-placement';
+
+export function StudioBackdrop({
+  deskView,
+  theme,
+  wide,
+}: {
+  deskView: boolean;
+  theme: Theme;
+  wide: boolean;
+}) {
+  // Keep the amber reflection at the right end of the wall in a portrait crop.
+  const objectPosition = deskView
+    ? wide
+      ? '55% 69%'
+      : '100% 69%'
+    : wide
+      ? '50% 100%'
+      : '36% 100%';
+  return (
+    <div className="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
+      {(['day', 'night'] as const).map((lighting) => (
+        <Image
+          key={lighting}
+          src={
+            deskView
+              ? `/studio/deskview/wall-${lighting}.webp`
+              : `/studio/image-${lighting === 'day' ? 1 : 2}.png`
+          }
+          alt=""
+          draggable={false}
+          fill
+          loading="eager"
+          sizes="100vw"
+          className={`object-cover transition-opacity duration-700 ${theme === lighting ? 'opacity-100' : 'opacity-0'}`}
+          style={{ objectPosition }}
+        />
+      ))}
+      <div hidden className="studio-shade absolute inset-x-0 bottom-0" />
+    </div>
+  );
+}
+
+type DeskProps = {
+  name: string;
+  image: string;
+  geometry: DeskGeometry;
+  dimmed: boolean;
+  hidden?: boolean;
+  preview?: 'valid' | 'invalid';
+  onGrab?: (event: React.PointerEvent<HTMLElement>) => void;
+  onKeyDown?: (event: React.KeyboardEvent) => void;
+  onRemove?: () => void;
+};
+
+export function PlacedDeskPiece({
+  name,
+  image,
+  geometry,
+  dimmed,
+  hidden,
+  preview,
+  onGrab,
+  onKeyDown,
+  onRemove,
+}: DeskProps) {
+  return (
+    <div
+      aria-hidden={preview ? true : undefined}
+      className={`group absolute z-10 ${hidden || preview ? 'pointer-events-none' : ''}`}
+      style={{
+        left: geometry.left,
+        top: geometry.top,
+        width: geometry.width,
+        height: geometry.height,
+        opacity: hidden ? 0 : preview === 'invalid' ? 0.4 : preview ? 0.92 : 1,
+      }}
+    >
+      <div
+        role={preview ? undefined : 'group'}
+        tabIndex={preview ? undefined : 0}
+        aria-label={preview ? undefined : onGrab ? `Move ${name}` : name}
+        aria-describedby={preview ? undefined : 'studio-desk-keys'}
+        className={`absolute inset-0 origin-top-left select-none focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:outline-none ${onGrab ? 'cursor-grab touch-none active:cursor-grabbing' : ''}`}
+        style={{ transform: `matrix(1, ${geometry.shear}, 0, 1, 0, 0)` }}
+        onPointerDown={onGrab}
+        onKeyDown={onKeyDown}
+      >
+        <Image
+          src={image}
+          alt=""
+          fill
+          sizes={`${Math.ceil(geometry.width)}px`}
+          draggable={false}
+          className={`pointer-events-none object-cover object-top drop-shadow-[0_2px_3px_rgba(45,28,12,0.20)] ${dimmed ? 'brightness-[.77] saturate-[.87]' : ''}`}
+        />
+      </div>
+      {onRemove && (
+        <button
+          type="button"
+          data-room-control=""
+          onClick={onRemove}
+          aria-label={`Remove ${name}`}
+          style={{ left: Math.max(4, 4 - geometry.left) }}
+          className="absolute top-1 z-10 flex size-7 items-center justify-center rounded-full bg-white/95 text-[#111111] opacity-0 shadow-md ring-1 ring-black/10 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:outline-none [@media(pointer:coarse)]:opacity-100"
+        >
+          <CloseIcon className="size-4" />
+        </button>
+      )}
+    </div>
+  );
+}

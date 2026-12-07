@@ -41,7 +41,7 @@ const categories = [
 type GrabFurniture = (event: React.PointerEvent<HTMLElement>, item: FurnitureItem) => void;
 type RemoveFurniture = (item: FurnitureItem) => void;
 type CatalogProps = {
-  roomView: boolean;
+  deskView: boolean;
   hasDesk: boolean;
   selection: FurnitureSelection;
   open: FurnitureCategory | 'desk' | null;
@@ -52,7 +52,7 @@ type CatalogProps = {
 };
 
 export function FurnitureCatalog({
-  roomView,
+  deskView,
   hasDesk,
   selection,
   open,
@@ -62,7 +62,7 @@ export function FurnitureCatalog({
   onRemove,
 }: CatalogProps) {
   return categories.map(({ id, title, subtitle, Icon, color }) => {
-    const expanded = roomView && open === id;
+    const expanded = open === id;
     const selected = furnitureCatalog.find((item) => item.id === selection[id]?.id);
     const needsDesk = id !== 'chair' && !hasDesk;
     return (
@@ -75,7 +75,6 @@ export function FurnitureCatalog({
           id={`${id}-category`}
           aria-expanded={expanded}
           aria-controls={`${id}-options`}
-          disabled={!roomView}
           onClick={() => onToggle(id)}
           className="flex w-full items-center gap-2.5 rounded-[18px] p-2.5 text-left focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:outline-none"
         >
@@ -100,7 +99,9 @@ export function FurnitureCatalog({
               {needsDesk
                 ? 'Place a desk first.'
                 : id === 'chair'
-                  ? 'Choose a chair or drag it onto clear floor.'
+                  ? deskView
+                    ? 'Choose a chair or drag it into the foreground.'
+                    : 'Choose a chair or drag it onto clear floor.'
                   : 'Choose an item or drag it onto the tabletop.'}
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -155,6 +156,8 @@ type PieceProps = {
   hidden?: boolean;
   preview?: 'valid' | 'invalid';
   flipped?: boolean;
+  image?: string;
+  dimmed?: boolean;
   onGrab?: GrabFurniture;
   onKeyDown?: (event: React.KeyboardEvent, item: FurnitureItem, pose: FurniturePose) => void;
   onRemove?: RemoveFurniture;
@@ -164,12 +167,14 @@ type PieceProps = {
 // order keeps the lamp from hiding behind the monitor screen it stands beside.
 const layers = { monitor: 11, lamp: 12, chair: 13 } as const;
 
-export function RoomFurniture({
+export function PlacedFurniture({
   item,
   pose,
   hidden,
   preview,
   flipped,
+  image = `/studio/furniture/${item.id}.png`,
+  dimmed,
   onGrab,
   onKeyDown,
   onRemove,
@@ -186,15 +191,16 @@ export function RoomFurniture({
         zIndex: layers[item.category],
         opacity: hidden ? 0 : preview === 'invalid' ? 0.4 : preview ? 0.92 : 1,
         transform: flipped ? 'scaleX(-1)' : undefined,
+        transformOrigin: `${pose.contact.x - pose.left}px center`,
       }}
     >
       <Image
-        src={`/studio/furniture/${item.id}.png`}
+        src={image}
         alt=""
         fill
         sizes={`${Math.ceil(pose.width)}px`}
         draggable={false}
-        className="object-contain drop-shadow-[0_2px_2px_rgba(45,28,12,0.18)] group-focus-within:drop-shadow-[0_0_2px_var(--studio-accent)]"
+        className={`object-contain drop-shadow-[0_2px_2px_rgba(45,28,12,0.18)] group-focus-within:drop-shadow-[0_0_2px_var(--studio-accent)] ${dimmed && item.category !== 'monitor' ? 'brightness-[.77] saturate-[.87]' : ''}`}
       />
       {!preview && (
         <>

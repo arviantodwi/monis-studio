@@ -2,7 +2,7 @@
 
 Every agent run logs its time here after it completes, adding to the running total. Times are hours and minutes only, in `Xh Ym` format.
 
-**Total time on this project: 5h 50m**
+**Total time on this project: 6h 35m**
 
 | Date       | Added  | Total  | Notes                                                                                                                                                                                                      |
 | ---------- | ------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -24,3 +24,5 @@ Every agent run logs its time here after it completes, adding to the running tot
 | 2026-12-07 | 0h 10m | 5h 30m | Scaled chairs and monitor from the average available desk width, preserved headroom in landscape, and checked floor and tabletop placement across room sizes.                                              |
 | 2026-12-07 | 0h 10m | 5h 40m | Trimmed the desk cutouts and the catalog Oak tile edge-to-edge, remapped the calibration points, and pulled the chair boundary closer to the desk.                                                         |
 | 2026-12-07 | 0h 10m | 5h 50m | Layered the lamp in front of the monitor and mirrored the lamp and chair to face their reference point; extended the interaction smoke test and verified renders.                                          |
+| 2026-12-07 | 0h 25m | 6h 15m | Built Desk View with shared placements and 55% chair backrests. Disabled dragging the Day and Night backgrounds in both views and added regression coverage.                                               |
+| 2026-12-07 | 0h 20m | 6h 35m | Matched lamp travel to its rounded base on both tabletops. Verified edge and corner drops, mirrored footprints, keyboard stops, and placement across views.                                                |

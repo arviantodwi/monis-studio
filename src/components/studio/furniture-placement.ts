@@ -1,13 +1,15 @@
 import {
   clamp,
   type DeskCutout,
+  type DeskFace,
   type DeskGeometry,
   type Point,
   type RoomFloor,
 } from './desk-placement';
+import { offsetOnPlane, tabletopPlane } from './tabletop-plane';
 
 // Room View calibration dimensions, not manufacturer specifications.
-const CHAIR_CASTER_SPAN_CM = 72;
+export const CHAIR_CASTER_SPAN_CM = 72;
 const CHAIR_FOREGROUND_GAIN = 0.18;
 
 export const furnitureCatalog = [
@@ -35,11 +37,35 @@ export const furnitureCatalog = [
     width: 409,
     height: 592,
     widthOnDesk: 0.19,
-    base: { left: 223, right: 400, top: 550, bottom: 592 },
+    base: {
+      left: 223,
+      right: 400,
+      top: 550,
+      bottom: 592,
+      // Outer pixels of the rounded foot in desk-lamp.png, including its
+      // antialiased rim. Reflect this profile about the base center so the
+      // same contact stays supported when the lamp turns toward the monitor.
+      leftRim: [
+        [264, 550],
+        [244, 553],
+        [236, 555],
+        [230, 557],
+        [227, 559],
+        [224, 562],
+        [223, 564],
+        [223, 582],
+        [224, 584],
+        [226, 586],
+        [232, 589],
+        [238, 591],
+        [242, 592],
+      ],
+    },
   },
 ] as const;
 
 export type FurnitureItem = (typeof furnitureCatalog)[number];
+export type TabletopItem = Exclude<FurnitureItem, { category: 'chair' }>;
 export type FurnitureCategory = FurnitureItem['category'];
 export type FurnitureSelection = Partial<
   Record<FurnitureCategory, Point & { id: FurnitureItem['id'] }>
@@ -53,12 +79,24 @@ export type FurniturePose = {
   contact: Point;
   position: Point;
 };
-type FurnitureSurface = {
+export type FurnitureSurface = {
   defaultPosition: Point;
   at: (position: Point) => FurniturePose | null;
   atContact: (contact: Point) => FurniturePose | null;
   accepts: (point: Point) => boolean;
+  // A tabletop can handle arrow movement in its own width and depth axes.
+  nudge?: (pose: FurniturePose, delta: Point) => FurniturePose | null;
 };
+
+export function facesAway(
+  category: FurnitureCategory,
+  x: number,
+  deskX?: number,
+  monitorX?: number,
+) {
+  if (category === 'chair') return deskX !== undefined && x > deskX;
+  return category === 'lamp' && monitorX !== undefined && x < monitorX;
+}
 
 export function restoreFurniture(raw: unknown, hasDesk: boolean): FurnitureSelection {
   const result: FurnitureSelection = {};
@@ -74,7 +112,9 @@ export function restoreFurniture(raw: unknown, hasDesk: boolean): FurnitureSelec
   return result;
 }
 
-function onDesk({ art, geometry }: SupportingDesk, point: Point): Point {
+type DeskProjection = { art: DeskFace; geometry: DeskGeometry };
+
+function onDesk({ art, geometry }: DeskProjection, point: Point): Point {
   const scale = geometry.width / art.width;
   return {
     x: geometry.left + scale * point.x,
@@ -97,9 +137,28 @@ function verticalSlice(corners: Point[], x: number) {
   return { top, bottom };
 }
 
-// Shift each edge inward just enough to fit every corner of the item's base.
+type TabletopBase = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  leftRim?: readonly (readonly [x: number, y: number])[];
+};
+
+export function baseContactPoints(base: TabletopBase): Point[] {
+  const leftRim = base.leftRim ?? [
+    [base.left, base.top],
+    [base.left, base.bottom],
+  ];
+  return leftRim.flatMap(([x, y]) => [
+    { x, y },
+    { x: base.left + base.right - x, y },
+  ]);
+}
+
+// Shift each edge inward just enough to fit the outermost point of the base.
 // Intersections of successive shifted edges bound all legal base centers.
-function insetForBase(corners: Point[], halfWidth: number, halfHeight: number) {
+function insetForBase(corners: Point[], offsets: Point[]) {
   const edges = corners.map((a, i) => {
     const b = corners[(i + 1) % corners.length];
     const nx = a.y - b.y;
@@ -107,7 +166,7 @@ function insetForBase(corners: Point[], halfWidth: number, halfHeight: number) {
     return {
       nx,
       ny,
-      c: nx * a.x + ny * a.y + Math.abs(nx) * halfWidth + Math.abs(ny) * halfHeight,
+      c: nx * a.x + ny * a.y - Math.min(...offsets.map((p) => nx * p.x + ny * p.y)),
     };
   });
   return edges.map((b, i) => {
@@ -117,21 +176,50 @@ function insetForBase(corners: Point[], halfWidth: number, halfHeight: number) {
   });
 }
 
-function tabletopSurface(
-  item: Exclude<FurnitureItem, { category: 'chair' }>,
-  desk: SupportingDesk,
+// Bring an off-desk pointer back to the wood before undoing perspective.
+// A pointer far above the desk can even cross the projection's horizon.
+function closestPointOnTabletop(point: Point, corners: Point[]) {
+  let closest = point;
+  let bestDistance = Infinity;
+  for (const [i, a] of corners.entries()) {
+    const b = corners[(i + 1) % corners.length];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const x = point.x - a.x;
+    const y = point.y - a.y;
+    if (dx * y >= dy * x) continue;
+    const t = clamp((x * dx + y * dy) / (dx * dx + dy * dy), 0, 1);
+    const candidate = { x: a.x + t * dx, y: a.y + t * dy };
+    const distance = Math.hypot(candidate.x - point.x, candidate.y - point.y);
+    if (distance < bestDistance) {
+      closest = candidate;
+      bestDistance = distance;
+    }
+  }
+  return closest;
+}
+
+export function tabletopSurface(
+  item: {
+    category: TabletopItem['category'];
+    width: number;
+    height: number;
+    base: TabletopBase;
+  },
+  desk: DeskProjection,
   width: number,
-): FurnitureSurface {
+) {
   const top = desk.art.tabletop.map((p) => onDesk(desk, p));
   const scale = width / item.width;
   const base = item.base;
   const centerX = ((base.left + base.right) / 2) * scale;
   const centerY = ((base.top + base.bottom) / 2) * scale;
-  const inset = insetForBase(
-    top,
-    ((base.right - base.left) * scale) / 2,
-    ((base.bottom - base.top) * scale) / 2,
-  );
+  const offsets = baseContactPoints(base).map((p) => ({
+    x: p.x * scale - centerX,
+    y: p.y * scale - centerY,
+  }));
+  const inset = insetForBase(top, offsets);
+  const plane = tabletopPlane(top, item.category === 'lamp' ? inset : undefined);
   const left = Math.min(...inset.map((p) => p.x));
   const right = Math.max(...inset.map((p) => p.x));
   function at(requested: Point): FurniturePose {
@@ -148,7 +236,14 @@ function tabletopSurface(
       position,
     };
   }
-  function atContact(point: Point) {
+  function atContact(requested: Point) {
+    let point = requested;
+    if (item.category === 'lamp') {
+      const onTop = closestPointOnTabletop(requested, top);
+      // The lamp's unit coordinates stop independently at each rim limit.
+      // A drop on a wood corner therefore seats the base against both edges.
+      point = plane.project(plane.unproject(onTop));
+    }
     const x = clamp(point.x, left, right);
     const slice = verticalSlice(inset, x);
     return at({
@@ -157,12 +252,20 @@ function tabletopSurface(
     });
   }
   return {
+    corners: top,
+    plane,
     defaultPosition: { x: item.category === 'monitor' ? 0.35 : 0.9, y: 0.45 },
     at,
     atContact,
-    accepts(point) {
-      const slice = verticalSlice(top, point.x);
-      return point.y >= slice.top && point.y <= slice.bottom;
+    nudge:
+      item.category === 'lamp'
+        ? (pose: FurniturePose, delta: Point) =>
+            atContact(offsetOnPlane(plane, pose.contact, delta))
+        : undefined,
+    accepts(point: Point) {
+      const nearest = closestPointOnTabletop(point, top);
+      // Accept a hit exactly on a projected edge despite subpixel rounding.
+      return Math.hypot(point.x - nearest.x, point.y - nearest.y) <= 1e-7;
     },
   };
 }
@@ -289,6 +392,14 @@ function chairSurface(
   };
 }
 
+export function roomTabletopSurface(item: TabletopItem, floor: RoomFloor, desk: SupportingDesk) {
+  const width =
+    item.category === 'monitor'
+      ? item.widthCm * floor.deskPixelsPerCm(desk.geometry.t)
+      : desk.geometry.width * item.widthOnDesk;
+  return tabletopSurface(item, desk, width);
+}
+
 export function furnitureSurface(
   item: FurnitureItem,
   floor: RoomFloor,
@@ -296,10 +407,5 @@ export function furnitureSurface(
 ): FurnitureSurface | null {
   if (floor.room.width <= 0 || floor.room.height <= 0) return null;
   if (item.category === 'chair') return chairSurface(item, floor, desk);
-  if (!desk) return null;
-  const width =
-    item.category === 'monitor'
-      ? item.widthCm * floor.deskPixelsPerCm(desk.geometry.t)
-      : desk.geometry.width * item.widthOnDesk;
-  return tabletopSurface(item, desk, width);
+  return desk && roomTabletopSurface(item, floor, desk);
 }

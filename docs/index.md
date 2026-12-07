@@ -2,7 +2,7 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: a4dfaba + local furniture facing and layering changes @ 2026-12-07 -->
+<!-- verified against: 7a24906 + local Desk View and lamp edge placement @ 2026-12-07 -->
 
 ## Stack
 
@@ -23,7 +23,9 @@ Single-package repo (no workspaces), `packageManager: pnpm@12.21.0` in the root 
 └─ AGENTS.md           agent rules (includes the next dev agent-rules block)
 ```
 
-To restore the workspace’s bottom gradient in both Day and Night, remove `hidden` from `.studio-shade` in `src/components/studio/studio-configurator.tsx`.
+To restore the workspace’s bottom gradient in both Day and Night, remove `hidden` from `.studio-shade` in `src/components/studio/studio-scene.tsx`.
+
+In both views, dragging an empty part of the workspace cannot pick up the Day or Night photo, even during a theme transition. Catalog and placed objects have their own drag handles.
 
 ## Studio desk placement
 
@@ -41,12 +43,24 @@ Selecting another catalog model keeps the current midpoint between the rear feet
 
 - **Chair:** Choose the mesh (`ctSNn`) or upholstered (`hT0rP`) chair, or drag it onto the floor. Its wheels must fit on visible floor and sit a hand’s width from the desk and the foreground ottoman. Moving the desk into that space displaces the chair to a clear spot. Switching chairs keeps the current spot when it fits.
 - **Monitor and Lighting:** The curved monitor (`OufRJ`) and desk lamp (`yPgMC`) require a desk. Click a tile for a default spot or drop it on the top face. The entire stand or lamp base stays inside the four tabletop edges; the screen and arm can overhang. Moving or replacing the desk carries both items with it. Removing the desk also removes its tabletop items.
+- **Lamp at the edge:** Drag the lamp to any side of the tabletop to bring its round base flush with that edge. Dropping at a corner seats the base against both adjoining edges. The visible rim sets the limit in either orientation; dragging farther cannot push the foot onto the wall, apron, or floor.
 - **Facing and layering:** The lamp always draws in front of the monitor. The lamp artwork reaches left, so it mirrors (`scaleX(-1)`) when it stands left of the monitor; the chair artwork faces right, so it mirrors when it stands right of the desk’s midpoint. Both previews mirror live during a drag. How far right the chair can rest is limited by the visible floor strip in front of the desk.
 - Drag a placed item or use the arrow keys (Shift for larger steps). Escape cancels a drag; Delete removes the focused item. Each category also has a Remove button. Reset clears the full setup.
 
 **Scale:** Room View compares the average on-screen width of the available desks with their average catalog width: Oak’s 120–160 cm midpoint and Chalk’s 140 cm both give 140 cm. The chairs use a 72 cm caster span at mid-wall scale and grow up to 18% toward the foreground; the curved monitor uses an 80 cm width at the desk’s wall position. These are visualization dimensions. Short landscape layouts reserve enough space above the tabletop to show the full screen.
 
 The existing desk save can also hold `furniture`, with one `{ id, x, y }` per category. Chair coordinates are relative to the room photo; monitor and lamp coordinates are relative to the usable tabletop. The cutouts live in `public/studio/furniture/`; tabletop corners and the desk’s floor footprint are in `desk-placement.ts`, and the accessory scales and base measurements are in `furniture-placement.ts`. Only desks have catalog prices.
+
+## Desk View
+
+Desk View looks straight at the same setup. Its camera frames the front of the Oak (`g84GZT`) or Chalk (`cpz6A`) desk below the lighting controls, clear of the catalog. The wall is a perspective-corrected crop of the Day or Night room photo: sunlight, blue reflections and the warm night light are photographic, and neither the floor nor the desk feet are in shot.
+
+- **Desk:** Choose or drop a model into the workspace to keep the current wall position (center for the first desk). Move it along the wall in Room View. Deleting it from either view also removes its monitor and lamp, leaving the chair.
+- **Tabletop:** The front monitor (`sxbXR`) and the existing lamp share their Room View save. The monitor maps through the four photographed tabletop corners. For the lamp, `tabletop-plane.ts` matches the four stops of its rounded base and the physical center across both views, so an edge or corner placement stays on the same edge or corner after switching views. The lamp mirrors around its base to face the monitor.
+- **Chair:** A selected chair appears in the foreground even when parked across the room or when it is the only item. The back-facing mesh (`RMZWy`) and upholstered (`tMvdt`) cutouts show the upper 55% of the measured backrest (429 of 780 and 416 of 755 source pixels). Their scale comes from the original 72 cm caster span. The chair keeps its side of the desk and mirrors on the right; entering or leaving the view does not change its saved floor spot.
+- **Editing:** Click a catalog tile, drag it onto the tabletop or into the chair foreground, or move an existing piece with the arrow keys. Shift takes a larger step; Escape cancels a drag. Backrests move horizontally in this view, retaining room depth where the wheels fit. Change depth in Room View.
+
+The front artwork and the two flat wall textures ship in `public/studio/deskview/`. To regenerate them, run `node scripts/build-deskview-assets.mjs "<folder containing the Pencil image fills>"`. The app does not need Pencil or the original design folder at runtime.
 
 ## Tooling (Vite+ / vp)
 
