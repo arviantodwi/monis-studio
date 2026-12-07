@@ -16,7 +16,7 @@ Track agent time on this project in `TIMELOG.md`. Time starts when you begin rea
 
 ## Browser verification
 
-Verify in a browser only when explicitly asked. When asked, use the Chrome DevTools MCP for browser verification.
+Verify in a browser only when explicitly asked. When asked, only use the Chrome DevTools MCP for browser verification, never Pencil Browser.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -1,69 +1,133 @@
 import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowRightIcon } from '@/components/icons';
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex w-full max-w-3xl flex-1 flex-col items-center justify-between bg-white px-16 py-32 sm:items-start dark:bg-black">
-        <Image
-          className="h-5 w-[100px] dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl leading-10 font-semibold tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{' '}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{' '}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{' '}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="flex min-h-svh flex-col bg-white">
+      <main className="flex flex-1 flex-col lg:flex-row">
+        <section className="flex flex-1 flex-col px-6 pb-7 sm:px-10 lg:px-12 lg:pb-[30px]">
+          <header className="flex items-center justify-between gap-6 py-5 lg:py-[22px]">
+            <Link href="/" aria-label="monis home" className="shrink-0">
+              <Image
+                src="/brand/monis.svg"
+                width={100}
+                height={36}
+                alt="monis"
+                className="h-9 w-auto"
+              />
+            </Link>
+
+            <nav aria-label="Main" className="hidden items-center gap-[18px] sm:flex">
+              <Link
+                href="/studio"
+                className="text-xs text-home-ink transition-colors hover:text-home-olive"
+              >
+                Catalog
+              </Link>
+              <Link
+                href="/studio"
+                className="text-xs text-home-ink transition-colors hover:text-home-olive"
+              >
+                Delivery
+              </Link>
+              <Link
+                href="/studio"
+                className="text-xs text-home-ink transition-colors hover:text-home-olive"
+              >
+                About
+              </Link>
+            </nav>
+
+            <button
+              type="button"
+              className="flex items-center gap-[7px] rounded-[20px] border border-[#dedede] px-4 py-[9px] text-xs text-home-ink transition-colors hover:border-home-ink/35"
+              aria-label="Cart, 0 items"
             >
-              Templates
-            </a>{' '}
-            or the{' '}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{' '}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] md:w-[158px] dark:hover:bg-[#ccc]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="h-[14px] w-4 dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] md:w-[158px] dark:border-white/[.145] dark:hover:bg-[#1a1a1a]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+              Cart
+              <span className="font-semibold">0</span>
+            </button>
+          </header>
+
+          <div className="flex flex-1 flex-col gap-[18px] pt-7 lg:pt-[30px]">
+            <p className="text-xs text-home-muted">Transform your workspace. Be at home.</p>
+
+            <h1 className="font-display text-[clamp(46px,6.45vw,78px)] leading-[0.98] font-medium tracking-[-0.04em] text-home-ink">
+              <span className="block">Find Your</span>
+              <span className="flex flex-wrap items-end gap-x-[0.18em]">
+                <span className="font-serif text-[1.03em] leading-none font-normal tracking-[-0.015em] text-home-olive italic">
+                  Signature
+                </span>
+                <span>Chair</span>
+              </span>
+            </h1>
+
+            <p className="max-w-[480px] text-[15px] leading-[1.55] text-home-body">
+              Curate a space that feels unmistakably yours. From daily desk essentials to weekend
+              gear, enjoy the best of everything with none of the permanence.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-[14px]">
+              <Link
+                href="/studio"
+                className="group flex items-center gap-4 rounded-[26px] bg-home-ink py-[7px] pr-[7px] pl-[22px] transition-colors hover:bg-[#232323] focus-visible:ring-2 focus-visible:ring-home-olive focus-visible:ring-offset-2 focus-visible:outline-none"
+              >
+                <span className="text-[13px] font-medium text-white">Try our Monis Studio™</span>
+                <span className="flex size-[30px] items-center justify-center rounded-full bg-white">
+                  <ArrowRightIcon className="size-[15px] text-home-ink transition-transform group-hover:translate-x-px" />
+                </span>
+              </Link>
+
+              <Link
+                href="/studio"
+                className="text-[13px] text-home-body transition-colors hover:text-home-ink"
+              >
+                Browse the legacy catalog
+              </Link>
+            </div>
+          </div>
+
+          <div className="mt-12 flex items-end lg:mt-auto">
+            <div className="flex w-[116px] flex-col gap-1.5">
+              <svg
+                viewBox="0 0 20.2 20.2"
+                fill="none"
+                aria-hidden="true"
+                className="size-[20.2px] text-home-olive"
+              >
+                <path
+                  d="M10.1 11.56l8.39 0.2a1.66 1.66 0 0 0 0-3.32l-8.39 0.2z m-1.03-0.43l5.79 6.08a1.66 1.66 0 0 0 2.35-2.35l-6.08-5.79z m-0.43-1.03l-0.2 8.39a1.66 1.66 0 0 0 3.32 0l-0.2-8.39z m0.43-1.03l-6.08 5.79a1.66 1.66 0 0 0 2.35 2.35l5.79-6.08z m1.03-0.43l-8.39-0.2a1.66 1.66 0 0 0 0 3.32l8.39-0.2z m1.03 0.43l-5.79-6.08a1.66 1.66 0 0 0-2.35 2.35l6.08 5.79z m0.43 1.03l0.2-8.39a1.66 1.66 0 0 0-3.32 0l0.2 8.39z m-0.43 1.03l6.08-5.79a1.66 1.66 0 0 0-2.35-2.35l-5.79 6.08z"
+                  fill="currentColor"
+                />
+              </svg>
+              <p className="text-[9px] leading-[1.45] font-semibold tracking-[0.2px] text-home-ink uppercase">
+                Professionalism and attention since 2023
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div className="relative min-h-[420px] overflow-hidden sm:min-h-[560px] lg:min-h-0 lg:w-[46.1%] lg:flex-none">
+          <Image
+            src="/brand/hero-chair.png"
+            alt="A black ergonomic chair beside a standing oak desk in a sunlit room"
+            fill
+            preload
+            sizes="(max-width: 1024px) 100vw, 46vw"
+            className="object-cover object-[44%_center]"
+          />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[260px] bg-[linear-gradient(to_top,#3e2230b8,transparent)]" />
         </div>
       </main>
+
+      <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-y border-home-line px-6 py-[18px] sm:px-10 lg:px-12">
+        <p className="text-[11px] tracking-[0.3px] text-home-soft">
+          Make renting easier than buying.
+        </p>
+        <p className="text-[11px] tracking-[0.3px] text-home-soft">
+          © 2022-2026 monis.rent. All rights reserved.
+        </p>
+      </footer>
     </div>
   );
 }
