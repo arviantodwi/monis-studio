@@ -2,7 +2,7 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: e7a1d93 + local shared topbar and delivery confirmation @ 2026-12-08 -->
+<!-- verified against: 4301442 + local checkout reset changes @ 2026-12-08 -->
 
 ## Stack
 
@@ -123,9 +123,9 @@ The **Rent cost** card stays 16px inside the bottom-right of the workspace. Expa
 
 The studio and cart share the existing saved workspace. Removing a cart item also removes it from the workspace; removing a desk with a monitor or lamp asks for confirmation before removing those tabletop items as well. **Edit setup** returns to the studio.
 
-**Confirm and pay** replaces the cart with **Your delivery is on the way** and confirms the selected rental period. A truck drives along a dashed road; with reduced motion it stays still. **Design new workspace** opens `/studio` with the saved setup intact.
+**Confirm and pay** clears the workspace, cart and saved placements, restores Room View, and closes open workspace controls. **Your delivery is on the way** shows the selected rental period in the checkout’s Day/Night theme. A truck drives along a dashed road and stays still with reduced motion.
 
-The delivery screen is a preview: no payment, order or shipment is created. Reopening the cart shows the editable items again.
+**Design new workspace**, **Back to studio →**, the logo and browser navigation back to `/studio` all open the empty workspace in Day. Visiting the cart without confirming preserves the existing workspace and lighting. Checkout is a preview; it does not collect a payment or dispatch a shipment.
 
 ## Tooling (Vite+ / vp)
 

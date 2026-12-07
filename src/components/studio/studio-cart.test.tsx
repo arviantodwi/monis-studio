@@ -1,10 +1,20 @@
 // @vitest-environment happy-dom
+import { usePathname } from 'next/navigation';
 import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
 import { StudioCart } from './studio-cart';
-import StudioConfigurator from './studio-configurator';
+import { StudioEntry } from './studio-entry';
+import type { StudioProgress } from './studio-preload';
 import { StudioSetupProvider } from './studio-setup-provider';
+
+vi.mock('next/navigation', () => ({ usePathname: vi.fn() }));
+vi.mock('./studio-preload', () => ({
+  watchStudioImages(report: (progress: StudioProgress) => void) {
+    report({ status: 'ready', ready: 1, total: 1, viewport: 'test', images: new Map() });
+    return vi.fn();
+  },
+}));
 
 const storageKey = 'monis-studio-placed-desk';
 let host: HTMLDivElement;
@@ -23,32 +33,29 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function renderCart(mode: 'visible' | 'hidden' = 'visible') {
+async function visit(path: '/studio' | '/studio/cart') {
+  vi.mocked(usePathname).mockReturnValue(path);
   await act(() =>
     root.render(
       <StudioSetupProvider>
-        <Activity mode={mode}>
-          <StudioCart />
+        <Activity mode={path === '/studio' ? 'visible' : 'hidden'}>
+          <div data-route="/studio">
+            <StudioEntry />
+          </div>
+        </Activity>
+        <Activity mode={path === '/studio/cart' ? 'visible' : 'hidden'}>
+          <div data-route="/studio/cart">
+            <StudioCart />
+          </div>
         </Activity>
       </StudioSetupProvider>,
     ),
   );
+  return host.querySelector<HTMLElement>(`[data-route="${path}"]`)!;
 }
 
-it('carries the workspace lighting into an empty cart with its own topbar controls', async () => {
-  await act(() =>
-    root.render(
-      <StudioSetupProvider>
-        <StudioConfigurator />
-      </StudioSetupProvider>,
-    ),
-  );
-  const header = host.querySelector('header')!;
-  expect(header.querySelector('a')?.getAttribute('href')).toBe('/');
-  const views = [...header.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')];
-  expect(views.map((button) => button.textContent)).toEqual(['Room View', 'Desk View']);
-  await act(() => views[1].click());
-  expect(views[1].getAttribute('aria-pressed')).toBe('true');
+async function switchToNight(studio: HTMLElement) {
+  const header = studio.querySelector('header')!;
   const more = header.querySelector<HTMLButtonElement>('[aria-label="More options"]')!;
   await act(() => more.click());
   const night = [...header.querySelectorAll('button')].find(
@@ -57,23 +64,36 @@ it('carries the workspace lighting into an empty cart with its own topbar contro
   await act(() => night.click());
   expect(more.getAttribute('aria-expanded')).toBe('false');
   expect(header.querySelector('img')?.getAttribute('src')).toBe('/brand/monis-studio-night.svg');
+}
 
-  await renderCart();
-  expect(host.querySelector('header img')?.getAttribute('src')).toBe(
+it('keeps the workspace view and lighting when visiting the cart without paying', async () => {
+  const studio = await visit('/studio');
+  const header = studio.querySelector('header')!;
+  expect(header.querySelector('a')?.getAttribute('href')).toBe('/');
+  const views = [...header.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')];
+  expect(views.map((button) => button.textContent)).toEqual(['Room View', 'Desk View']);
+  await act(() => views[1].click());
+  expect(views[1].getAttribute('aria-pressed')).toBe('true');
+  await switchToNight(studio);
+
+  const cart = await visit('/studio/cart');
+  expect(cart.querySelector('header img')?.getAttribute('src')).toBe(
     '/brand/monis-studio-night.svg',
   );
-  expect(host.querySelector('header button')).toBeNull();
-  expect(host.querySelector('main h2')?.textContent).toBe('Your cart is empty');
-  expect(host.querySelector('main a')?.textContent).toBe('Return to studio');
-  expect(host.querySelector('main button')).toBeNull();
-  expect(host.querySelector('.studio-delivery-truck')).toBeNull();
+  expect(cart.querySelector('header button')).toBeNull();
+  expect(cart.querySelector('main h2')?.textContent).toBe('Your cart is empty');
+  expect(cart.querySelector('main a')?.textContent).toBe('Return to studio');
+  expect(cart.querySelector('main button')).toBeNull();
+  expect(cart.querySelector('.studio-delivery-truck')).toBeNull();
+  await visit('/studio');
+  expect(studio.querySelector('[data-theme]')?.getAttribute('data-theme')).toBe('night');
+  expect(studio.querySelector('[data-studio-view]')?.getAttribute('data-studio-view')).toBe('desk');
 });
 
-it('confirms the selected rental and restores the editable cart on a return visit', async () => {
-  const saved = JSON.stringify({ id: 'oak-sit-stand', t: 0.5 });
-  localStorage.setItem(storageKey, saved);
-  await renderCart();
-  const header = host.querySelector('header')!;
+it('confirms the selected period, clears the saved setup and reopens an empty cart', async () => {
+  localStorage.setItem(storageKey, JSON.stringify({ id: 'oak-sit-stand', t: 0.5 }));
+  const cart = await visit('/studio/cart');
+  const header = cart.querySelector('header')!;
   const [logo, back] = header.querySelectorAll('a');
   expect(logo.getAttribute('href')).toBe('/studio');
   expect(logo.querySelector('img')?.getAttribute('src')).toBe('/brand/monis-studio.svg');
@@ -82,30 +102,76 @@ it('confirms the selected rental and restores the editable cart on a return visi
   expect(back.textContent).toBe('Back to studio');
   expect(back.lastChild).toBe(back.querySelector('svg'));
 
-  expect(host.querySelector('aside')?.textContent).toContain('$34/wk');
-  await act(() => host.querySelector<HTMLInputElement>('input[value="month"]')!.click());
-  expect(host.querySelector('aside')?.textContent).toContain('$136/mo');
-  const action = host.querySelector<HTMLButtonElement>('aside button')!;
+  expect(cart.querySelector('aside')?.textContent).toContain('$34/wk');
+  await act(() => cart.querySelector<HTMLInputElement>('input[value="month"]')!.click());
+  expect(cart.querySelector('aside')?.textContent).toContain('$136/mo');
+  const action = cart.querySelector<HTMLButtonElement>('aside button')!;
   expect(action.textContent).toBe('Confirm and pay');
   expect(action.querySelector('svg')).toBeNull();
   await act(() => action.click());
-  const heading = host.querySelector('h1');
+  const heading = cart.querySelector('h1');
   expect(heading?.textContent).toBe('Your delivery is on the way');
   expect(document.activeElement).toBe(heading);
-  expect(host.querySelector('main p')?.textContent).toContain('monthly workspace rental');
-  expect(host.querySelector('.studio-delivery-truck')).not.toBeNull();
-  expect(host.querySelector('aside')).toBeNull();
-  expect(host.querySelector('#cart-items-heading')).toBeNull();
-  const design = host.querySelector('main a');
+  expect(cart.querySelector('main p')?.textContent).toContain('monthly workspace rental');
+  expect(cart.querySelector('.studio-delivery-truck')).not.toBeNull();
+  expect(cart.querySelector('aside')).toBeNull();
+  expect(cart.querySelector('#cart-items-heading')).toBeNull();
+  const design = cart.querySelector('main a');
   expect(design?.textContent).toBe('Design new workspace');
   expect(design?.getAttribute('href')).toBe('/studio');
-  expect(host.querySelector('header')).toBe(header);
-  expect(localStorage.getItem(storageKey)).toBe(saved);
+  expect(cart.querySelector('header')).toBe(header);
+  expect(cart.querySelector('[data-theme]')?.getAttribute('data-theme')).toBe('day');
+  expect(localStorage.getItem(storageKey)).toBeNull();
 
-  // The App Router can hide and reuse this cart without unmounting it.
-  await renderCart('hidden');
-  await renderCart('visible');
-  expect(host.querySelector('h1')?.textContent).toBe('Your setup cart');
-  expect(host.querySelector('li h3')?.textContent).toContain('Oak Sit-Stand');
-  expect(host.querySelector('aside button')?.textContent).toBe('Confirm and pay');
+  await visit('/studio');
+  await visit('/studio/cart');
+  expect(cart.querySelector('main h2')?.textContent).toBe('Your cart is empty');
+  expect(cart.querySelector('aside button')).toBeNull();
+});
+
+it('keeps a paid delivery in Night until the next workspace opens with fresh controls in Day', async () => {
+  localStorage.setItem(
+    storageKey,
+    JSON.stringify({
+      id: 'oak-sit-stand',
+      t: 0.5,
+      furniture: {
+        chair: { id: 'mesh-chair', x: 0.2, y: 0.97 },
+        monitor: { id: 'curved-monitor', x: 0.32, y: 0.65 },
+        lamp: { id: 'desk-lamp', x: 1, y: 0 },
+      },
+    }),
+  );
+  const studio = await visit('/studio');
+  const deskView = [...studio.querySelectorAll<HTMLButtonElement>('header button')].find(
+    (button) => button.textContent === 'Desk View',
+  )!;
+  await act(() => deskView.click());
+  await switchToNight(studio);
+  studio.querySelector('details')!.open = true;
+  expect(studio.querySelector('#desk-category')?.getAttribute('aria-expanded')).toBe('true');
+
+  const cart = await visit('/studio/cart');
+  expect(cart.querySelectorAll('li')).toHaveLength(4);
+  await act(() => cart.querySelector<HTMLButtonElement>('aside button')!.click());
+  expect(cart.querySelector('#delivery-heading')).not.toBeNull();
+  expect(localStorage.getItem(storageKey)).toBeNull();
+  expect(cart.querySelector('[data-theme]')?.getAttribute('data-theme')).toBe('night');
+  expect(cart.querySelector('header img')?.getAttribute('src')).toBe(
+    '/brand/monis-studio-night.svg',
+  );
+  expect(cart.querySelectorAll('a[href="/studio"]')).toHaveLength(3);
+
+  // All three links and a history return arrive at the same cached workspace.
+  await visit('/studio');
+  expect(studio.querySelector('[data-theme]')?.getAttribute('data-theme')).toBe('day');
+  expect(studio.querySelector('[data-studio-view]')?.getAttribute('data-studio-view')).toBe('room');
+  expect(studio.querySelector('#desk-category')?.getAttribute('aria-expanded')).toBe('false');
+  expect(studio.querySelector('details')?.open).toBe(false);
+  expect(studio.querySelector('summary')?.textContent).toBe('Items (0)');
+
+  await switchToNight(studio);
+  await visit('/studio/cart');
+  await visit('/studio');
+  expect(studio.querySelector('[data-theme]')?.getAttribute('data-theme')).toBe('night');
 });

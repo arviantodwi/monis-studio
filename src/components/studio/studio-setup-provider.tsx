@@ -1,9 +1,12 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
   type Dispatch,
   type ReactNode,
@@ -21,6 +24,8 @@ type StudioState = {
   setTheme: Dispatch<SetStateAction<Theme>>;
   view: StudioView;
   setView: Dispatch<SetStateAction<StudioView>>;
+  workspaceKey: number;
+  resetAfterCheckout: () => void;
 };
 
 const SetupContext = createContext<StudioState | null>(null);
@@ -31,6 +36,22 @@ export function StudioSetupProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [theme, setTheme] = useState<Theme>('day');
   const [view, setView] = useState<StudioView>('room');
+  const [workspaceKey, setWorkspaceKey] = useState(0);
+  const openedWorkspaceKey = useRef(workspaceKey);
+  const pathname = usePathname();
+
+  useLayoutEffect(() => {
+    if (pathname !== '/studio' || openedWorkspaceKey.current === workspaceKey) return;
+    // Leave the delivery page in its original theme until the new workspace opens.
+    openedWorkspaceKey.current = workspaceKey;
+    setTheme('day');
+  }, [pathname, workspaceKey]);
+
+  function resetAfterCheckout() {
+    setSetup(emptySetup);
+    setView('room');
+    setWorkspaceKey((key) => key + 1);
+  }
 
   useEffect(() => {
     try {
@@ -53,7 +74,19 @@ export function StudioSetupProvider({ children }: { children: ReactNode }) {
   }, [hydrated, setup]);
 
   return (
-    <SetupContext.Provider value={{ setup, setSetup, hydrated, theme, setTheme, view, setView }}>
+    <SetupContext.Provider
+      value={{
+        setup,
+        setSetup,
+        hydrated,
+        theme,
+        setTheme,
+        view,
+        setView,
+        workspaceKey,
+        resetAfterCheckout,
+      }}
+    >
       {children}
     </SetupContext.Provider>
   );

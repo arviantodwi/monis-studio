@@ -31,6 +31,8 @@ function renderStudio(room: RoomSize, setup: StudioSetup, view: 'room' | 'desk',
     setSetup: vi.fn(),
     setTheme: vi.fn(),
     setView: vi.fn(),
+    workspaceKey: 0,
+    resetAfterCheckout: vi.fn(),
   });
   const html = renderToStaticMarkup(createElement(StudioConfigurator));
   expect(html).toContain(`data-theme="${theme}"`);

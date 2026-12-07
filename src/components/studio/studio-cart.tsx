@@ -31,7 +31,7 @@ const messagePanel =
   'flex flex-col items-center justify-center rounded-[24px] border border-studio-width-border bg-studio-bar px-8 py-14 text-center';
 
 export function StudioCart() {
-  const { theme } = useStudioSetup();
+  const { theme, resetAfterCheckout } = useStudioSetup();
   const [confirmedPeriod, setConfirmedPeriod] = useState<RentalPeriod | null>(null);
   const confirmationHeading = useRef<HTMLHeadingElement>(null);
 
@@ -41,6 +41,11 @@ export function StudioCart() {
     // The router can hide this page without unmounting it. Reopen it as a cart.
     return () => setConfirmedPeriod(null);
   }, [confirmedPeriod]);
+
+  function confirmRental(period: RentalPeriod) {
+    setConfirmedPeriod(period);
+    resetAfterCheckout();
+  }
 
   return (
     <div
@@ -85,7 +90,7 @@ export function StudioCart() {
             </Link>
           </section>
         ) : (
-          <CartContents onConfirm={setConfirmedPeriod} />
+          <CartContents onConfirm={confirmRental} />
         )}
       </main>
     </div>

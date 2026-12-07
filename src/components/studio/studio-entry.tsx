@@ -8,7 +8,7 @@ import { watchStudioImages, type StudioProgress } from './studio-preload';
 import { useStudioSetup } from './studio-setup-provider';
 
 export function StudioEntry() {
-  const { hydrated, theme } = useStudioSetup();
+  const { hydrated, theme, workspaceKey } = useStudioSetup();
   const [attempt, setAttempt] = useState(0);
   const [progress, setProgress] = useState<StudioProgress>();
 
@@ -31,7 +31,7 @@ export function StudioEntry() {
   }
   return (
     <StudioImagesContext.Provider value={progress.images}>
-      <StudioConfigurator />
+      <StudioConfigurator key={workspaceKey} />
     </StudioImagesContext.Provider>
   );
 }

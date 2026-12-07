@@ -2,7 +2,7 @@
 
 Every agent run logs its time here after it completes, adding to the running total. Times are hours and minutes only, in `Xh Ym` format.
 
-**Total time on this project: 10h 15m**
+**Total time on this project: 10h 25m**
 
 | Date       | Added  | Total   | Notes                                                                                                                                                                                                      |
 | ---------- | ------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -44,3 +44,4 @@ Every agent run logs its time here after it completes, adding to the running tot
 | 2026-12-08 | 0h 15m | 10h 0m  | Recalibrated the desk axis, floor and switch against the high-resolution photos. Added directional Night shading, shortened drag transitions and replaced the rail fly-back with an in-place zoom.         |
 | 2026-12-08 | 0h 5m  | 10h 5m  | Shared the Studio topbar and logo with checkout, updated the back link and payment button, and removed redundant cart copy. Tested monthly checkout review from a directly opened cart.                    |
 | 2026-12-08 | 0h 10m | 10h 15m | Replaced checkout review with an animated delivery confirmation. Checked the shared topbar, Night logo, rental totals, keyboard focus and reopening the saved cart.                                        |
+| 2026-12-08 | 0h 10m | 10h 25m | Reset saved items, camera and cached controls on checkout. Verified that Night stays on the delivery screen and switches to Day on the first return to Studio.                                             |
