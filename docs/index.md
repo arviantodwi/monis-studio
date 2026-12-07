@@ -2,7 +2,7 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: da4dda7 + local Studio cutout cleanup @ 2026-12-08 -->
+<!-- verified against: 6e7bb94 + local cart and Studio controls changes @ 2026-12-08 -->
 
 ## Stack
 
@@ -55,7 +55,9 @@ Returning from the cart reuses the last complete set. Leaving stops new requests
 
 ## Studio controls
 
-The workspace and cart share the rounded topbar and Day/Night logo. In the workspace, **Room View** and **Desk View** sit in the center and the three-dot menu stays on the right. In the cart, including the delivery confirmation, the only action beside the logo is **Back to studio →** on the right.
+The workspace and cart share the rounded topbar and Day/Night logo. In the workspace, **Room View** and **Desk View** sit in the center; the three-dot menu on the right contains only **Reset setup**. In the cart, including the delivery confirmation, the only action beside the logo is **Back to studio →** on the right.
+
+The **West Studio** label, Day/Night control, catalog cards and **Rent cost** card share a 1px inset border. In Night it uses white at 12% opacity.
 
 Desk, Chair, Monitor and Lighting share the same photo hover treatment, selected outline and weekly price styling. Each category icon stays at its header’s top-left inset when the accordion opens or its subtitle wraps. All four icons match the title color: near-black in Day and white in Night.
 
@@ -133,7 +135,9 @@ The studio and cart share the existing saved workspace. Removing a cart item als
 
 **Confirm and pay** clears the workspace, cart and saved placements, restores Room View, and closes open workspace controls. **Your delivery is on the way** shows the selected rental period in the checkout’s Day/Night theme. A truck drives along a dashed road and stays still with reduced motion.
 
-**Design new workspace**, **Back to studio →**, the logo and browser navigation back to `/studio` all open the empty workspace in Day. Visiting the cart without confirming preserves the existing workspace and lighting. Checkout is a preview; it does not collect a payment or dispatch a shipment.
+**Design new workspace**, **Back to studio →**, the logo and browser navigation back to `/studio` all open the empty workspace in Day. Adding items there and reopening **Checkout setup** shows the new items and their rental total, even when the cart route is cached. Visiting the cart without confirming preserves the existing workspace and lighting.
+
+Checkout is a preview; it does not collect a payment or dispatch a shipment.
 
 ## Tooling (Vite+ / vp)
 

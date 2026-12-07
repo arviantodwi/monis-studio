@@ -31,7 +31,7 @@ const messagePanel =
   'flex flex-col items-center justify-center rounded-[24px] border border-studio-width-border bg-studio-bar px-8 py-14 text-center';
 
 export function StudioCart() {
-  const { theme, resetAfterCheckout } = useStudioSetup();
+  const { setup, setSetup, hydrated, theme, resetAfterCheckout } = useStudioSetup();
   const [confirmedPeriod, setConfirmedPeriod] = useState<RentalPeriod | null>(null);
   const confirmationHeading = useRef<HTMLHeadingElement>(null);
 
@@ -90,28 +90,41 @@ export function StudioCart() {
             </Link>
           </section>
         ) : (
-          <CartContents onConfirm={confirmRental} />
+          <CartContents
+            items={cartItems(setup)}
+            hydrated={hydrated}
+            onRemove={(category) => setSetup((current) => removeSetupItem(current, category))}
+            onConfirm={confirmRental}
+          />
         )}
       </main>
     </div>
   );
 }
 
-function CartContents({ onConfirm }: { onConfirm: (period: RentalPeriod) => void }) {
-  const { setup, setSetup, hydrated } = useStudioSetup();
+function CartContents({
+  items,
+  hydrated,
+  onRemove,
+  onConfirm,
+}: {
+  items: CartItem[];
+  hydrated: boolean;
+  onRemove: (category: CartCategory) => void;
+  onConfirm: (period: RentalPeriod) => void;
+}) {
   const [period, setPeriod] = useState<RentalPeriod>('week');
   const [confirmDeskRemoval, setConfirmDeskRemoval] = useState(false);
   const [update, setUpdate] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const deskRemoveButton = useRef<HTMLButtonElement>(null);
-  const items = cartItems(setup);
   const total = weeklyTotal(items);
   const { suffix } = rentalPeriods[period];
   const dependents = items.filter(({ category }) => category === 'monitor' || category === 'lamp');
   const itemCount = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
 
   function remove(item: CartItem) {
-    setSetup((current) => removeSetupItem(current, item.category));
+    onRemove(item.category);
     setConfirmDeskRemoval(false);
     setUpdate(
       item.category === 'desk' && dependents.length

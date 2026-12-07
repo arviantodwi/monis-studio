@@ -2,7 +2,7 @@
 
 Every agent run logs its time here after it completes, adding to the running total. Times are hours and minutes only, in `Xh Ym` format.
 
-**Total time on this project: 11h 55m**
+**Total time on this project: 12h 10m**
 
 | Date       | Added  | Total   | Notes                                                                                                                                                                                                      |
 | ---------- | ------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -48,3 +48,4 @@ Every agent run logs its time here after it completes, adding to the running tot
 | 2026-12-08 | 0h 25m | 10h 50m | Retained both camera views and shaded cutouts, calibrated furniture to the room photo, compacted collapsed accessory headers and restricted catalog drops to exposed workspace.                            |
 | 2026-12-08 | 0h 15m | 11h 5m  | Fixed daylight flashes on Night desk and chair swaps, and matched the Room View lamp height to Desk View. Tested repeated swaps, mid-fade drops and lamp clearance at 1024 × 768.                          |
 | 2026-12-08 | 0h 50m | 11h 55m | Cleaned all 11 Studio cutouts, opened the lamp cable, caster and monitor gaps, and recalibrated the lamp rim. Checked Day/Night photo composites and verified the optimizer serves the new artwork.        |
+| 2026-12-08 | 0h 15m | 12h 10m | Fixed the empty cart on a second checkout and verified both orders through the compiled app. Simplified the Studio menu and matched the West Studio and Night panel borders.                               |

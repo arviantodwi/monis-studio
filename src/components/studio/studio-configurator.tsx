@@ -753,13 +753,6 @@ export default function StudioConfigurator() {
                 >
                   Reset setup
                 </button>
-                <button
-                  type="button"
-                  onClick={toggleLighting}
-                  className="w-full rounded-xl px-3 py-2 text-left text-sm text-studio-ink transition-colors hover:bg-studio-ink/5"
-                >
-                  Switch to {theme === 'day' ? 'night' : 'day'}
-                </button>
               </div>
             </>
           ) : null}
@@ -794,7 +787,7 @@ export default function StudioConfigurator() {
           ref={controlsRef}
           className="pointer-events-none absolute top-4 right-4 left-4 z-20 flex flex-wrap items-center justify-between gap-2 lg:static lg:col-start-1 lg:flex lg:flex-col lg:items-start lg:justify-start lg:gap-2.5 lg:self-start [&>*]:pointer-events-auto"
         >
-          <div className="flex h-[30px] items-center gap-[7px] rounded-full bg-studio-surface px-[11px] backdrop-blur-2xl transition-colors duration-500">
+          <div className="flex h-[30px] items-center gap-[7px] rounded-full bg-studio-surface px-[11px] ring-1 ring-studio-border backdrop-blur-2xl transition-colors duration-500 ring-inset">
             <span className="text-[11px] leading-[14px] font-medium whitespace-nowrap text-studio-ink">
               West Studio
             </span>
