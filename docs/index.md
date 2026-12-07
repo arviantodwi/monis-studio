@@ -2,7 +2,7 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: 9c7f8f5 + local Studio placement, artwork and control changes @ 2026-12-07 -->
+<!-- verified against: 92b38d2 + local catalog drop and Desk View chair fixes @ 2026-12-07 -->
 
 ## Stack
 
@@ -55,9 +55,11 @@ Desk, Chair, Monitor and Lighting keep their editorial subtitles when opened or 
 
 In Room View, clicking or tapping the light switch on the right wall toggles Day/Night. Its transparent button follows the visible switch plate as the photo crops, shows a pointer on hover, and supports Enter and Space when focused. Furniture and catalog controls in front of it keep their usual interactions.
 
+In either view, drag an available product from its catalog image or label and release anywhere on the exposed workspace. The preview shows the supported position that will be saved: desks snap to the wall, chairs to clear floor, and monitors and lamps to an existing tabletop. Releasing back on the catalog, over a control, or outside the workspace cancels the catalog drag.
+
 ## Studio desk placement
 
-The desk only slides along the wall. Dropping a catalog desk anywhere on the yellow floor snaps it to the wall at that horizontal position. Both lighting modes use the Day guide (`VYVM1`): the rear foot pads follow its red wall axis, and the floor, ottoman and step set the same chair boundaries. Toggling Day/Night changes the artwork and lighting, so item positions, sizes and saved coordinates stay fixed in both views.
+In Room View the desk slides along the wall to the horizontal position of the drop. Both lighting modes use the Day guide (`VYVM1`): the rear foot pads follow its red wall axis, and the floor, ottoman and step set the same chair boundaries. Toggling Day/Night changes the artwork and lighting, so item positions, sizes and saved coordinates stay fixed in both views.
 
 The **outer edge of the left rear foot** stops at the guide’s left end. The left front foot and tabletop can extend past it. The **right tabletop edge** stops at the guide’s right end. If a photo crops an endpoint, that contact stops at the visible room edge instead.
 
@@ -69,12 +71,14 @@ The 1352 × 760 Day guide still defines desk travel and saved chair coordinates.
 
 Once a desk is in the room, only the pointer’s horizontal position moves it. The pointer can travel above the wall, across controls, or outside the room; releasing keeps the previewed position. Escape and pointer cancellation restore the previous position, and lifting a second finger does not end the drag.
 
-Selecting another catalog model keeps the current midpoint between the rear feet, clamped only if the replacement would cross a wall stop. Selecting the first desk starts it at the center; dragging a catalog item onto the floor explicitly chooses a position. The studio saves `{ id, t }`, where `t` is that midpoint along the wall; older `x`-based saves are converted and saved depth is ignored. All desk cutouts and furniture assets are trimmed edge-to-edge: the drawn object touches all four canvas edges, so there is no transparent bleed and `art.width` is the visible desk width. Remeasure the calibration points after replacing an asset.
+Selecting another catalog model keeps the current midpoint between the rear feet, clamped only if the replacement would cross a wall stop. Selecting the first desk starts it at the center; dragging a catalog desk into Room View explicitly chooses a position. The studio saves `{ id, t }`, where `t` is that midpoint along the wall; older `x`-based saves are converted and saved depth is ignored.
+
+All desk cutouts and furniture assets are trimmed edge-to-edge: the drawn object touches all four canvas edges, so there is no transparent bleed and `art.width` is the visible desk width. Remeasure the calibration points after replacing an asset.
 
 ## Room View furniture
 
-- **Chair:** Choose the mesh (`ctSNn`) or upholstered (`hT0rP`) chair, or drag it onto the floor. Its wheels must fit on visible floor and sit a hand’s width from the desk and the foreground ottoman. Moving the desk into that space displaces the chair to a clear spot. Switching chairs keeps the current spot when it fits.
-- **Monitor and Lighting:** The curved monitor (`OufRJ`) and desk lamp (`yPgMC`) require a desk. Click a tile for a default spot or drop it on the top face. The entire stand or lamp base stays inside the four tabletop edges; the screen and arm can overhang. Moving or replacing the desk carries both items with it. Removing the desk also removes its tabletop items.
+- **Chair:** Choose the mesh (`ctSNn`) or upholstered (`hT0rP`) chair, or drag it into the workspace. Its wheels snap to clear floor with space for the desk and foreground ottoman. Moving the desk into that space displaces the chair to a clear spot; switching chairs keeps the current spot when it fits.
+- **Monitor and Lighting:** The curved monitor (`OufRJ`) and desk lamp (`yPgMC`) require a desk. Click a tile for a default spot or drag into the workspace to choose a spot on the tabletop; the whole base stays supported, while the screen and arm can overhang. Moving or replacing the desk carries both items, and removing it also removes them.
 - **Lamp at the edge:** Drag the lamp to any side of the tabletop to bring its round base flush with that edge. Dropping at a corner seats the base against both adjoining edges. The visible rim sets the limit in either orientation; dragging farther cannot push the foot onto the wall, apron, or floor.
 - **Facing and layering:** The lamp always draws in front of the monitor. The lamp artwork reaches left, so it mirrors (`scaleX(-1)`) when it stands left of the monitor; the chair artwork faces right, so it mirrors when it stands right of the desk’s midpoint. Both previews mirror live during a drag. How far right the chair can rest is limited by the visible floor strip in front of the desk.
 - Drag a placed item or use the arrow keys (Shift for larger steps). Escape cancels a drag; Delete or the close button on a placed item removes it. Reset in the studio header’s three-dot menu clears the full setup.
@@ -90,7 +94,8 @@ Desk View looks straight at the same setup. Its camera frames the front of the O
 - **Desk:** Choose or drop a model into the workspace to keep the current wall position (center for the first desk). Move it along the wall in Room View. Deleting it from either view also removes its monitor and lamp, leaving the chair.
 - **Tabletop:** The front monitor (`sxbXR`) and the existing lamp share their Room View save. The monitor maps through the four photographed tabletop corners. For the lamp, `tabletop-plane.ts` matches the four stops of its rounded base and the physical center across both views, so an edge or corner placement stays on the same edge or corner after switching views. The lamp mirrors around its base to face the monitor.
 - **Chair:** A selected chair appears in the foreground even when parked across the room or when it is the only item. The back-facing mesh (`RMZWy`) and upholstered (`tMvdt`) cutouts show the upper 55% of the measured backrest (429 of 780 and 416 of 755 source pixels). Their scale comes from the original 72 cm caster span. The chair keeps its side of the desk and mirrors on the right; entering or leaving the view does not change its saved floor spot.
-- **Editing:** Click a catalog tile, drag it onto the tabletop or into the chair foreground, or move an existing piece with the arrow keys. Shift takes a larger step; Escape cancels a drag. Backrests move horizontally in this view, retaining room depth where the wheels fit. Change depth in Room View.
+- **Chair travel:** Dragging or nudging the backrest maps the visible left and right stops to the photographed front corners of the Room View desk. The chair keeps its floor depth where it fits; a blocked corner stops at the nearest horizontal position with caster clearance. A chair parked beyond the desk still appears in frame, and switching views alone does not move it.
+- **Editing:** Click a catalog tile, drag it into the workspace, or move a placed item with the arrow keys. Shift takes a larger step; Escape cancels a drag. Change chair depth in Room View.
 
 The front artwork and two 763 × 494 wall textures ship in `public/studio/deskview/`. Both walls use the same perspective-corrected crop, taken after the Night photo has been aligned. Run `node scripts/build-deskview-assets.mjs "<folder containing the Pencil image fills>" --backgrounds-only` to rebuild both Room and Desk View backgrounds; omit the flag to also rebuild the front-facing furniture. The app does not need Pencil or the source folder at runtime.
 

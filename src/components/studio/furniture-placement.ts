@@ -302,11 +302,11 @@ function heightsBetween(line: readonly Point[], left: number, right: number) {
   return { back, front };
 }
 
-function chairSurface(
+export function chairSurface(
   item: Extract<FurnitureItem, { category: 'chair' }>,
   floor: RoomFloor,
   desk: SupportingDesk | null,
-): FurnitureSurface {
+) {
   const { width } = floor.room;
   // Use the middle of the wall so moving a desk doesn't resize a stationary
   // chair. Reserve the full foreground footprint when checking clearance.
@@ -332,15 +332,18 @@ function chairSurface(
     return minY <= maxY ? clamp(y, minY, maxY) : null;
   }
 
-  function clearContact(point: Point): Point | null {
+  function clearContact(point: Point, horizontal: boolean): Point | null {
     const x = clamp(point.x, firstX, lastX);
     const y = Math.min(point.y, floor.bottom);
     const preferredY = nearestY(x, y);
-    if (preferredY === y) return { x, y };
+    // Desk View edits only X: keep that X whenever the wheels fit, adjusting depth as needed.
+    if (preferredY !== null && (horizontal || preferredY === y)) return { x, y: preferredY };
     let closest = preferredY === null ? null : { x, y: preferredY };
     let bestDistance = closest ? Math.abs(closest.y - y) : Infinity;
     function consider(candidateX: number, candidateY: number) {
-      const distance = Math.hypot(candidateX - x, candidateY - y);
+      const distance = horizontal
+        ? Math.abs(candidateX - x)
+        : Math.hypot(candidateX - x, candidateY - y);
       if (distance < bestDistance) {
         closest = { x: candidateX, y: candidateY };
         bestDistance = distance;
@@ -354,6 +357,24 @@ function chairSurface(
       candidates.push(p.x - radius - 0.01, p.x + radius + 0.01);
     for (const p of deskFront)
       candidates.push(p.x - radius - clearance - 0.01, p.x + radius + clearance + 0.01);
+    if (horizontal) {
+      // A usable strip can begin halfway along a sloping foot or floor edge,
+      // where the back wheels first clear it with the chair at the bottom.
+      for (const [edge, span, limitY] of [
+        [floor.upper, radius, floor.bottom - wheelDepth],
+        [deskFront, radius + clearance, floor.bottom - wheelDepth - clearance],
+      ] as const) {
+        for (let i = 1; i < edge.length; i++) {
+          const a = edge[i - 1];
+          const b = edge[i];
+          const startsBlocked = a.y > limitY;
+          const endsBlocked = b.y > limitY;
+          if (startsBlocked === endsBlocked) continue;
+          const crossing = a.x + ((b.x - a.x) * (limitY - a.y)) / (b.y - a.y);
+          candidates.push(crossing + (startsBlocked ? span + 0.01 : -span - 0.01));
+        }
+      }
+    }
     for (const candidate of candidates) {
       let clearX = clamp(candidate, firstX, lastX);
       const candidateY = nearestY(clearX, y);
@@ -375,8 +396,8 @@ function chairSurface(
     }
     return closest;
   }
-  function atContact(point: Point): FurniturePose | null {
-    const contact = clearContact(point);
+  function atContact(point: Point, axis?: 'horizontal'): FurniturePose | null {
+    const contact = clearContact(point, axis === 'horizontal');
     if (!contact) return null;
     const back = heightsBetween(floor.upper, contact.x, contact.x).front;
     const depth = clamp((contact.y - back) / Math.max(1, floor.bottom - back), 0, 1);
@@ -403,7 +424,7 @@ function chairSurface(
       floor.containsFloor(p) &&
       p.y <= heightsBetween(floor.foreground, p.x, p.x).back &&
       p.y >= heightsBetween(deskFront, p.x, p.x).front + clearance,
-  };
+  } satisfies FurnitureSurface;
 }
 
 export function roomTabletopSurface(item: TabletopItem, floor: RoomFloor, desk: SupportingDesk) {

@@ -97,7 +97,7 @@ describe('Room View placement', () => {
         }
       });
 
-      it('requires a clear floor or a real tabletop for catalog drops', () => {
+      it('recognizes supported contacts on the clear floor or a real tabletop', () => {
         const room = rooms[0];
         const floor = createRoomFloor(room, true);
         const art = deskCutouts.oak;

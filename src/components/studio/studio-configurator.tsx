@@ -149,42 +149,40 @@ export default function StudioConfigurator() {
       if (session.kind === 'desk') {
         const wall = createWallPlacement(session.desk.art, rect, wide);
         if (!wall) return null;
-        if (frame) {
-          const stage = frame.stage;
-          return {
-            kind: 'desk',
-            desk: session.desk,
-            source,
-            t: wall.geometry(placedGeometry?.t ?? 0.5).t,
-            valid:
-              overRoom &&
-              point.x >= stage.left &&
-              point.x <= stage.left + stage.width &&
-              point.y >= stage.top &&
-              point.y <= frame.bottom,
-          };
-        }
         return {
           kind: 'desk',
           desk: session.desk,
           source,
-          t: wall.positionAtX(point.x, session.grabX),
-          valid: source === 'placed' || (overRoom && wall.containsFloor(point)),
+          t: frame
+            ? wall.geometry(placedGeometry?.t ?? 0.5).t
+            : wall.positionAtX(point.x, session.grabX),
+          valid: overRoom,
         };
       }
       const surface = surfaceFor(session.item);
       if (!surface) return null;
-      const pose = surface.atContact({
-        x: point.x - session.offset.x,
-        y: point.y - session.offset.y,
-      });
+      // A chair parked past the desk can share a visible end stop. A purely
+      // vertical drag of that backrest must not rewrite its room position.
+      const stationarySeat =
+        frame &&
+        source === 'placed' &&
+        session.item.category === 'chair' &&
+        event.clientX === session.start.x &&
+        furniture.chair;
+      const pose = stationarySeat
+        ? surface.at(stationarySeat)
+        : surface.atContact({
+            x: point.x - session.offset.x,
+            y: point.y - session.offset.y,
+          });
       return (
         pose && {
           kind: 'furniture',
           item: session.item,
           source,
           pose,
-          valid: source === 'placed' || (overRoom && surface.accepts(point)),
+          // The workspace receives the drop; the snapped base must fit its surface.
+          valid: overRoom && (source === 'placed' || surface.accepts(pose.contact)),
         }
       );
     },
@@ -857,7 +855,6 @@ export default function StudioConfigurator() {
           </section>
 
           <FurnitureCatalog
-            deskView={deskView}
             hasDesk={!!supportingDesk}
             selection={furniture}
             open={openCategory}

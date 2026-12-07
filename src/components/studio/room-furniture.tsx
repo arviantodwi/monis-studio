@@ -44,7 +44,6 @@ const categories = [
 type GrabFurniture = (event: React.PointerEvent<HTMLElement>, item: FurnitureItem) => void;
 type RemoveFurniture = (item: FurnitureItem) => void;
 type CatalogProps = {
-  deskView: boolean;
   hasDesk: boolean;
   selection: FurnitureSelection;
   open: FurnitureCategory | 'desk' | null;
@@ -54,7 +53,6 @@ type CatalogProps = {
 };
 
 export function FurnitureCatalog({
-  deskView,
   hasDesk,
   selection,
   open,
@@ -98,10 +96,8 @@ export function FurnitureCatalog({
               {needsDesk
                 ? 'Place a desk first.'
                 : id === 'chair'
-                  ? deskView
-                    ? 'Choose a chair or drag it into the foreground.'
-                    : 'Choose a chair or drag it onto clear floor.'
-                  : 'Choose an item or drag it onto the tabletop.'}
+                  ? 'Choose a chair or drag it into the workspace.'
+                  : 'Choose an item or drag it into the workspace to place it on the desk.'}
             </p>
             <div className="grid grid-cols-2 gap-2">
               {furnitureCatalog

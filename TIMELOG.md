@@ -2,7 +2,7 @@
 
 Every agent run logs its time here after it completes, adding to the running total. Times are hours and minutes only, in `Xh Ym` format.
 
-**Total time on this project: 8h 15m**
+**Total time on this project: 8h 35m**
 
 | Date       | Added  | Total  | Notes                                                                                                                                                                                                      |
 | ---------- | ------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -35,3 +35,4 @@ Every agent run logs its time here after it completes, adding to the running tot
 | 2026-12-07 | 0h 20m | 7h 50m | Added the Studio asset loader and retry flow, replaced the Day and Night room photos, calibrated saved placements, and regenerated both Desk View walls.                                                   |
 | 2026-12-07 | 0h 15m | 8h 5m  | Aligned the Night room photo to Day, regenerated its Desk View wall, and fixed furniture movement when toggling lighting. Added image and saved-placement regression checks.                               |
 | 2026-12-07 | 0h 10m | 8h 15m | Kept catalog subtitles editorial, matched the disclosure chevrons, and made the photographed wall switch toggle Day/Night in Room View.                                                                    |
+| 2026-12-07 | 0h 20m | 8h 35m | Fixed catalog drops across the workspace and aligned Desk View chair travel with the room desk’s front corners. Tested repeated drags, blocked releases, wheel clearance and restored setups.              |

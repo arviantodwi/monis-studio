@@ -14,6 +14,7 @@ import {
   furnitureSurface,
   roomTabletopSurface,
 } from './furniture-placement';
+import { restoreSetup, serializeSetup } from './studio-setup';
 
 const layouts = [
   {
@@ -63,6 +64,69 @@ function diagonalCenter([a, b, c, d]: readonly Point[]): Point {
 }
 
 describe('Desk View placement', () => {
+  it('maps chair drags at each end of the front edge to the nearest clear floor there', () => {
+    for (const { room, stage, wide } of layouts.filter((layout) => layout.wide)) {
+      const floor = createRoomFloor(room, wide);
+      const frame = deskViewFrame(stage);
+      for (const art of Object.values(deskCutouts)) {
+        const wall = createWallPlacement(art, room, wide)!;
+        for (const t of [0, 0.5, 1]) {
+          const desk = { art, geometry: wall.geometry(t) };
+          for (const chair of chairs) {
+            const roomSeat = furnitureSurface(chair, floor, desk)!;
+            const start = roomSeat.at(roomSeat.defaultPosition)!;
+            const front = deskViewSurface(chair, floor, desk, frame, start.position)!;
+            for (const corner of [3, 2]) {
+              const targetX =
+                desk.geometry.left + (desk.geometry.width * art.tabletop[corner].x) / art.width;
+              const x = frame.left + (frame.width * art.front.tabletop[corner].x) / art.front.width;
+              const preview = front.atContact({ x, y: frame.bottom - 5 })!;
+              const saved = serializeSetup({
+                desk: {
+                  id: art === deskCutouts.oak ? 'oak-sit-stand' : 'chalk-sit-stand',
+                  t: desk.geometry.t,
+                },
+                furniture: { chair: { id: chair.id, ...preview.position } },
+              });
+              const restored = roomSeat.at(restoreSetup(saved).furniture.chair!)!;
+              expect(restored.left).toBeLessThanOrEqual(desk.geometry.left + desk.geometry.width);
+              expect(restored.left + restored.width).toBeGreaterThanOrEqual(desk.geometry.left);
+              // At least as close horizontally as either known legal floor position.
+              for (const y of [start.contact.y, floor.bottom]) {
+                const legal = roomSeat.atContact({ x: targetX, y })!;
+                expect(Math.abs(restored.contact.x - targetX)).toBeLessThanOrEqual(
+                  Math.abs(legal.contact.x - targetX) + 0.15,
+                );
+                if (Math.abs(legal.contact.x - targetX) < 1e-6 && y === start.contact.y)
+                  expectPoint(restored.contact, legal.contact);
+              }
+              expectPoint(front.at(restored.position)!.contact, preview.contact);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('uses the clear strip beyond the right legs when the floor directly in front is too shallow', () => {
+    const { room, stage, wide } = layouts[1];
+    const floor = createRoomFloor(room, wide),
+      frame = deskViewFrame(stage);
+    const art = deskCutouts.oak;
+    const desk = { art, geometry: createWallPlacement(art, room, wide)!.geometry(0.5) };
+    const chair = furnitureCatalog.find((item) => item.id === 'upholstered-chair')!;
+    const seat = furnitureSurface(chair, floor, desk)!;
+    // This 1410 × 550 room has a strip of usable caster centers around x=995..1023.
+    const clear = seat.atContact({ x: 1005, y: floor.bottom })!;
+    expect(clear.contact.x).toBeCloseTo(1005);
+    const front = deskViewSurface(chair, floor, desk, frame)!;
+    const dragged = front.atContact({ x: frame.left + frame.width, y: frame.bottom })!;
+    const result = seat.at(dragged.position)!;
+    expect(result.contact.x).toBeGreaterThan(desk.geometry.left + desk.geometry.width / 2);
+    expect(result.contact.x).toBeLessThanOrEqual(clear.contact.x);
+    expect(result.left).toBeLessThan(desk.geometry.left + desk.geometry.width);
+  });
+
   it('borrows actual tabletop contacts and writes edits back to the same room save', () => {
     for (const { room, stage, wide } of layouts) {
       const floor = createRoomFloor(room, wide),
