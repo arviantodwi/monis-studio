@@ -13,11 +13,19 @@ export const CHAIR_CASTER_SPAN_CM = 72;
 const CHAIR_FOREGROUND_GAIN = 0.18;
 
 export const furnitureCatalog = [
-  { id: 'mesh-chair', category: 'chair', name: 'Mesh Chair', width: 576, height: 894 },
+  {
+    id: 'mesh-chair',
+    category: 'chair',
+    name: 'Mesh Chair',
+    weeklyCents: 1200,
+    width: 576,
+    height: 894,
+  },
   {
     id: 'upholstered-chair',
     category: 'chair',
     name: 'Upholstered Chair',
+    weeklyCents: 1600,
     width: 596,
     height: 856,
   },
@@ -25,6 +33,7 @@ export const furnitureCatalog = [
     id: 'curved-monitor',
     category: 'monitor',
     name: 'Curved Monitor',
+    weeklyCents: 1800,
     width: 675,
     height: 542,
     widthCm: 80,
@@ -34,6 +43,7 @@ export const furnitureCatalog = [
     id: 'desk-lamp',
     category: 'lamp',
     name: 'Desk Lamp',
+    weeklyCents: 400,
     width: 409,
     height: 592,
     widthOnDesk: 0.19,
@@ -65,6 +75,10 @@ export const furnitureCatalog = [
 ] as const;
 
 export type FurnitureItem = (typeof furnitureCatalog)[number];
+
+export function furnitureImage(item: FurnitureItem) {
+  return `/studio/furniture/${item.id}.png`;
+}
 export type TabletopItem = Exclude<FurnitureItem, { category: 'chair' }>;
 export type FurnitureCategory = FurnitureItem['category'];
 export type FurnitureSelection = Partial<

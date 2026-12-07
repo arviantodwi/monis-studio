@@ -2,7 +2,7 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: 7a24906 + local Desk View and lamp edge placement @ 2026-12-07 -->
+<!-- verified against: ea80d5e + local studio cart changes @ 2026-12-07 -->
 
 ## Stack
 
@@ -45,11 +45,11 @@ Selecting another catalog model keeps the current midpoint between the rear feet
 - **Monitor and Lighting:** The curved monitor (`OufRJ`) and desk lamp (`yPgMC`) require a desk. Click a tile for a default spot or drop it on the top face. The entire stand or lamp base stays inside the four tabletop edges; the screen and arm can overhang. Moving or replacing the desk carries both items with it. Removing the desk also removes its tabletop items.
 - **Lamp at the edge:** Drag the lamp to any side of the tabletop to bring its round base flush with that edge. Dropping at a corner seats the base against both adjoining edges. The visible rim sets the limit in either orientation; dragging farther cannot push the foot onto the wall, apron, or floor.
 - **Facing and layering:** The lamp always draws in front of the monitor. The lamp artwork reaches left, so it mirrors (`scaleX(-1)`) when it stands left of the monitor; the chair artwork faces right, so it mirrors when it stands right of the desk’s midpoint. Both previews mirror live during a drag. How far right the chair can rest is limited by the visible floor strip in front of the desk.
-- Drag a placed item or use the arrow keys (Shift for larger steps). Escape cancels a drag; Delete removes the focused item. Each category also has a Remove button. Reset clears the full setup.
+- Drag a placed item or use the arrow keys (Shift for larger steps). Escape cancels a drag; Delete or the close button on a placed item removes it. Reset in the studio header’s three-dot menu clears the full setup.
 
 **Scale:** Room View compares the average on-screen width of the available desks with their average catalog width: Oak’s 120–160 cm midpoint and Chalk’s 140 cm both give 140 cm. The chairs use a 72 cm caster span at mid-wall scale and grow up to 18% toward the foreground; the curved monitor uses an 80 cm width at the desk’s wall position. These are visualization dimensions. Short landscape layouts reserve enough space above the tabletop to show the full screen.
 
-The existing desk save can also hold `furniture`, with one `{ id, x, y }` per category. Chair coordinates are relative to the room photo; monitor and lamp coordinates are relative to the usable tabletop. The cutouts live in `public/studio/furniture/`; tabletop corners and the desk’s floor footprint are in `desk-placement.ts`, and the accessory scales and base measurements are in `furniture-placement.ts`. Only desks have catalog prices.
+The existing desk save can also hold `furniture`, with one `{ id, x, y }` per category. Chair coordinates are relative to the room photo; monitor and lamp coordinates are relative to the usable tabletop. The cutouts live in `public/studio/furniture/`; tabletop corners and the desk’s floor footprint are in `desk-placement.ts`, and the accessory scales and base measurements are in `furniture-placement.ts`.
 
 ## Desk View
 
@@ -61,6 +61,12 @@ Desk View looks straight at the same setup. Its camera frames the front of the O
 - **Editing:** Click a catalog tile, drag it onto the tabletop or into the chair foreground, or move an existing piece with the arrow keys. Shift takes a larger step; Escape cancels a drag. Backrests move horizontally in this view, retaining room depth where the wheels fit. Change depth in Room View.
 
 The front artwork and the two flat wall textures ship in `public/studio/deskview/`. To regenerate them, run `node scripts/build-deskview-assets.mjs "<folder containing the Pencil image fills>"`. The app does not need Pencil or the original design folder at runtime.
+
+## Rental cart
+
+The desktop studio footer shows the total weekly **Rent cost** and a compact **Items** disclosure for per-item prices. **Checkout setup** opens `/studio/cart`, which lists every placed item and offers Weekly and Monthly pricing. The month is defined as four weeks. All rates are in USD and include VAT; `desk-catalog.ts` and `furniture-placement.ts` store the weekly prices in cents.
+
+The studio and cart share the existing saved workspace. Removing a cart item also removes it from the workspace; removing a desk with a monitor or lamp asks for confirmation before removing those tabletop items as well. **Edit setup** returns to the studio. The dedicated cart has a checkout review for the chosen items, rental period, and amount; order placement and payments are not connected.
 
 ## Tooling (Vite+ / vp)
 

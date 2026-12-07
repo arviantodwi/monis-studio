@@ -3,35 +3,22 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { ChevronDownIcon, DeskIcon, MoreVerticalIcon, MoonIcon, SunIcon } from '@/components/icons';
 import {
-  ChevronDownIcon,
-  DeskIcon,
-  GripIcon,
-  MoonIcon,
-  ShareIcon,
-  ShoppingBagIcon,
-  SunIcon,
-} from '@/components/icons';
-import {
-  clamp,
-  createRoomFloor,
-  createWallPlacement,
-  deskCutouts,
-  legacyWallPosition,
-  type DeskCutout,
-  type Point,
-  type RoomSize,
-  type Theme,
-} from './desk-placement';
+  availableDesk,
+  availableDeskCutouts,
+  desks,
+  type AvailableDesk,
+  type Desk,
+} from './desk-catalog';
+import { createRoomFloor, createWallPlacement, type Point, type RoomSize } from './desk-placement';
 import {
   facesAway,
   furnitureCatalog,
   furnitureSurface,
-  restoreFurniture,
   type FurnitureCategory,
   type FurnitureItem,
   type FurniturePose,
-  type FurnitureSelection,
   type SupportingDesk,
 } from './furniture-placement';
 import {
@@ -41,23 +28,11 @@ import {
   frontDeskGeometry,
 } from './desk-view-placement';
 import { FurnitureCatalog, PlacedFurniture } from './room-furniture';
+import { StudioCartPreview } from './studio-cart-preview';
 import { PlacedDeskPiece, StudioBackdrop } from './studio-scene';
+import { emptySetup, formatRent, removeSetupItem } from './studio-setup';
+import { useStudioSetup } from './studio-setup-provider';
 
-type View = 'room' | 'desk';
-type DeskId = 'oak-sit-stand' | 'chalk-sit-stand' | 'walnut-corner' | 'slate-fixed';
-
-type DeskInfo = {
-  id: DeskId;
-  name: string;
-  spec: string;
-  priceLabel: string;
-  price: string;
-  image: string;
-};
-type AvailableDesk = DeskInfo & { available: true; art: DeskCutout; weekly: string };
-type Desk = AvailableDesk | (DeskInfo & { available: false });
-
-type PlacedDesk = { id: DeskId; t: number };
 type DragSubject =
   | { kind: 'desk'; desk: AvailableDesk; grabX?: number }
   | { kind: 'furniture'; item: FurnitureItem; offset: Point };
@@ -76,63 +51,17 @@ type DragVisual = (
   valid: boolean;
 };
 
-const desks: Desk[] = [
-  {
-    id: 'oak-sit-stand',
-    name: 'Oak Sit-Stand',
-    spec: `Electric · ${deskCutouts.oak.catalogWidthsCm.join('–')} cm`,
-    priceLabel: 'from',
-    price: '$34/wk',
-    weekly: '34',
-    image: '/studio/desks/sit-stand-oak.png',
-    art: deskCutouts.oak,
-    available: true,
-  },
-  {
-    id: 'chalk-sit-stand',
-    name: 'Chalk Sit-Stand',
-    spec: `Electric · ${deskCutouts.chalk.catalogWidthsCm.join('–')} cm`,
-    priceLabel: 'from',
-    price: '$19/wk',
-    weekly: '19',
-    image: '/studio/desks/sit-stand-birch.png',
-    art: deskCutouts.chalk,
-    available: true,
-  },
-  {
-    id: 'walnut-corner',
-    name: 'Walnut Corner',
-    spec: 'Electric · 160 cm',
-    priceLabel: 'Out of stock',
-    price: '$46/wk',
-    image: '/studio/desks/walnut-corner.png',
-    available: false,
-  },
-  {
-    id: 'slate-fixed',
-    name: 'Slate Fixed',
-    spec: 'Fixed height · 160 cm',
-    priceLabel: 'Out of stock',
-    price: '$22/wk',
-    image: '/studio/desks/slate-fixed.png',
-    available: false,
-  },
-];
-
-const availableDeskCutouts = desks.flatMap((desk) => (desk.available ? [desk.art] : []));
-const STORAGE_KEY = 'monis-studio-placed-desk';
-
-function availableDesk(id: unknown) {
-  return desks.find((desk): desk is AvailableDesk => desk.available && desk.id === id);
-}
-
 export default function StudioConfigurator() {
-  const [theme, setTheme] = useState<Theme>('day');
-  const [view, setView] = useState<View>('room');
+  const {
+    setup: { desk: placed, furniture },
+    setSetup,
+    hydrated,
+    theme,
+    setTheme,
+    view,
+    setView,
+  } = useStudioSetup();
   const [openCategory, setOpenCategory] = useState<'desk' | FurnitureCategory | null>(null);
-  const [placed, setPlaced] = useState<PlacedDesk | null>(null);
-  const [furniture, setFurniture] = useState<FurnitureSelection>({});
-  const [hydrated, setHydrated] = useState(false);
   const [drag, setDrag] = useState<DragVisual | null>(null);
   const [viewport, setViewport] = useState<{
     room: RoomSize;
@@ -147,7 +76,7 @@ export default function StudioConfigurator() {
   const catalogRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<DragSession | null>(null);
   const suppressClickRef = useRef(false);
-  const tileRefs = useRef<Partial<Record<DeskId, HTMLButtonElement | null>>>({});
+  const tileRefs = useRef<Partial<Record<Desk['id'], HTMLButtonElement | null>>>({});
 
   const deskView = view === 'desk';
   const dimmed = deskView && theme === 'night';
@@ -214,49 +143,6 @@ export default function StudioConfigurator() {
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [moreOpen]);
-
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as {
-          id?: DeskId;
-          t?: number;
-          x?: number;
-          furniture?: unknown;
-        };
-        const desk = availableDesk(parsed.id);
-        const t =
-          typeof parsed.t === 'number' && Number.isFinite(parsed.t)
-            ? parsed.t
-            : typeof parsed.x === 'number' && Number.isFinite(parsed.x)
-              ? legacyWallPosition(parsed.x)
-              : null;
-        if (desk && t !== null) {
-          setPlaced({ id: desk.id, t: clamp(t, 0, 1) });
-        }
-        setFurniture(restoreFurniture(parsed.furniture, !!desk && t !== null));
-      }
-    } catch {
-      // Ignore unreadable or malformed stored state.
-    }
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      const hasFurniture = Object.keys(furniture).length > 0;
-      if (placed || hasFurniture) {
-        window.localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify(hasFurniture ? { ...placed, furniture } : placed),
-        );
-      } else window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Storage can be unavailable; placement still works for the session.
-    }
-  }, [placed, furniture, hydrated]);
 
   useEffect(() => {
     const element = roomRef.current;
@@ -355,22 +241,34 @@ export default function StudioConfigurator() {
   );
 
   function placeFurniture(item: FurnitureItem, position: Point) {
-    setFurniture((current) => ({ ...current, [item.category]: { id: item.id, ...position } }));
+    setSetup((current) => ({
+      ...current,
+      furniture: { ...current.furniture, [item.category]: { id: item.id, ...position } },
+    }));
   }
 
   function placeDesk(desk: AvailableDesk, requestedT: number) {
     const geometry =
       roomSize && createWallPlacement(desk.art, roomSize, theme, wide)?.geometry(requestedT);
     if (!geometry) return;
-    setPlaced({ id: desk.id, t: geometry.t });
     // If this move displaced the chair, keep the spot shown in the preview
     // even when the desk is moved away or removed later.
-    const seat = furniture.chair;
-    const chair = seat && furnitureCatalog.find((item) => item.id === seat.id);
-    if (chair && seat && floor) {
-      const pose = furnitureSurface(chair, floor, { art: desk.art, geometry })?.at(seat);
-      if (pose) placeFurniture(chair, pose.position);
-    }
+    setSetup((current) => {
+      const seat = current.furniture.chair;
+      const chair = seat && furnitureCatalog.find((item) => item.id === seat.id);
+      const position =
+        seat &&
+        chair &&
+        floor &&
+        furnitureSurface(chair, floor, { art: desk.art, geometry })?.at(seat)?.position;
+      return {
+        desk: { id: desk.id, t: geometry.t },
+        furniture:
+          seat && position
+            ? { ...current.furniture, chair: { ...seat, ...position } }
+            : current.furniture,
+      };
+    });
   }
 
   const commitDrop = useEffectEvent((drop: DragVisual) => {
@@ -462,7 +360,7 @@ export default function StudioConfigurator() {
     subject: DragSubject,
     source: DragSession['source'],
   ) {
-    if (dragRef.current || !event.isPrimary || event.button !== 0) return;
+    if (!hydrated || dragRef.current || !event.isPrimary || event.button !== 0) return;
     suppressClickRef.current = false;
     dragRef.current = {
       ...subject,
@@ -512,7 +410,7 @@ export default function StudioConfigurator() {
   }
 
   function isTileClick(event: React.MouseEvent) {
-    if (dragRef.current) return false;
+    if (!hydrated || dragRef.current) return false;
     if (event.detail !== 0 && suppressClickRef.current) {
       suppressClickRef.current = false;
       return false;
@@ -535,11 +433,7 @@ export default function StudioConfigurator() {
 
   function removeFurniture(item: FurnitureItem) {
     if (dragRef.current) return;
-    setFurniture((current) => {
-      const next = { ...current };
-      delete next[item.category];
-      return next;
-    });
+    setSetup((current) => removeSetupItem(current, item.category));
     window.requestAnimationFrame(() =>
       (
         document.getElementById(`${item.id}-tile`) ??
@@ -589,11 +483,8 @@ export default function StudioConfigurator() {
   function removePlaced() {
     if (dragRef.current) return;
     const id = placed?.id;
-    setPlaced(null);
     const seat = visibleFurniture.find((entry) => entry.item.category === 'chair');
-    setFurniture((current) =>
-      current.chair ? { chair: { ...current.chair, ...seat?.pose.position } } : {},
-    );
+    setSetup((current) => removeSetupItem(current, 'desk', seat?.pose.position));
     if (id) {
       const tile = tileRefs.current[id] ?? document.getElementById('desk-category');
       window.requestAnimationFrame(() => tile?.focus());
@@ -614,55 +505,20 @@ export default function StudioConfigurator() {
     placeDesk(placedDesk, placedGeometry.t + offset);
   }
 
-  function chooseView(nextView: View) {
+  function chooseView(nextView: typeof view) {
     if (dragRef.current) return;
     setView(nextView);
     if (nextView === 'desk') setOpenCategory('desk');
   }
 
   function resetSetup() {
-    if (dragRef.current) return;
+    if (!hydrated || dragRef.current) return;
     setView('room');
     setOpenCategory(null);
-    setPlaced(null);
-    setFurniture({});
+    setSetup(emptySetup);
     setTheme('day');
     setMoreOpen(false);
     showToast('Setup reset');
-  }
-
-  async function shareSetup() {
-    const url = window.location.href;
-
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'monis Studio setup', text: 'West Studio · 21 m²', url });
-        return;
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-      }
-    }
-
-    try {
-      await navigator.clipboard.writeText(url);
-      showToast('Setup link copied');
-      return;
-    } catch {
-      const field = document.createElement('textarea');
-      field.value = url;
-      field.setAttribute('readonly', '');
-      field.style.position = 'fixed';
-      field.style.opacity = '0';
-      document.body.appendChild(field);
-      field.select();
-      let copied = false;
-      try {
-        copied = document.execCommand('copy');
-      } finally {
-        document.body.removeChild(field);
-      }
-      showToast(copied ? 'Setup link copied' : 'Share this page from your browser');
-    }
   }
 
   return (
@@ -712,16 +568,6 @@ export default function StudioConfigurator() {
         </div>
 
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2 pl-1">
-          <button
-            type="button"
-            onClick={shareSetup}
-            aria-label="Share setup"
-            className="flex h-[38px] items-center gap-2.5 rounded-2xl bg-studio-accent px-[14px] text-studio-accent-ink transition-transform hover:-translate-y-px focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:ring-offset-2 focus-visible:outline-none sm:px-[18px]"
-          >
-            <ShareIcon className="size-5" />
-            <span className="hidden text-base font-bold sm:inline">Share setup</span>
-          </button>
-
           <div className="relative">
             <button
               type="button"
@@ -731,7 +577,7 @@ export default function StudioConfigurator() {
               aria-label="More options"
               className="flex h-[38px] w-10 items-center justify-center rounded-2xl bg-studio-control text-studio-control-ink transition-colors hover:bg-studio-ink/10 focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:ring-offset-2 focus-visible:outline-none"
             >
-              <GripIcon className="size-5" />
+              <MoreVerticalIcon className="size-5" />
             </button>
 
             {moreOpen ? (
@@ -1028,13 +874,11 @@ export default function StudioConfigurator() {
                       </span>
 
                       <span className="mt-[5px] flex h-[15px] items-end gap-1">
-                        <span
-                          className={`text-[9px] leading-[11px] ${
-                            desk.available ? 'text-studio-muted' : 'text-[#A45B40]'
-                          }`}
-                        >
-                          {desk.priceLabel}
-                        </span>
+                        {!desk.available && (
+                          <span className="text-[9px] leading-[11px] text-[#A45B40]">
+                            Out of stock
+                          </span>
+                        )}
                         <span
                           className={`text-[12.5px] leading-[15px] ${
                             desk.available
@@ -1042,7 +886,7 @@ export default function StudioConfigurator() {
                               : 'font-medium text-[#BFBFBF]'
                           }`}
                         >
-                          {desk.price}
+                          {formatRent(desk.weeklyCents)}/wk
                         </span>
                       </span>
                     </button>
@@ -1062,39 +906,9 @@ export default function StudioConfigurator() {
             }
             onSelect={selectFurniture}
             onGrab={(event, item) => beginFurnitureDrag(event, item, 'catalog')}
-            onRemove={removeFurniture}
           />
 
-          <section className="mt-2 rounded-[18px] bg-studio-surface px-3 py-[11px] ring-1 ring-studio-border backdrop-blur-2xl transition-colors duration-500 ring-inset lg:mt-auto">
-            <div className="flex items-end justify-between gap-2">
-              <div className="flex flex-col gap-px">
-                <span className="text-[10px] text-studio-muted">
-                  {Object.keys(furniture).length ? 'Desk rental' : 'Setup total'}
-                </span>
-                <span className="flex items-baseline gap-0.5">
-                  <span className="text-[22px] leading-none font-bold text-studio-ink">
-                    {placedDesk ? `US$${placedDesk.weekly}` : 'US$0'}
-                  </span>
-                  {placedDesk ? (
-                    <span className="text-[13px] leading-none font-semibold text-studio-muted">
-                      /wk
-                    </span>
-                  ) : null}
-                </span>
-                <span className="mt-0.5 text-[10px] text-studio-muted">incl. VAT</span>
-              </div>
-              <div className="w-[160px] shrink-0">
-                <button
-                  type="button"
-                  onClick={() => showToast('Your setup is ready to check out')}
-                  className="flex h-[38px] w-full items-center justify-center gap-2 rounded-2xl bg-studio-primary text-[13px] font-semibold text-studio-primary-ink transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:ring-offset-2 focus-visible:outline-none"
-                >
-                  <ShoppingBagIcon className="size-4" />
-                  Checkout setup
-                </button>
-              </div>
-            </div>
-          </section>
+          <StudioCartPreview />
         </div>
       </main>
 

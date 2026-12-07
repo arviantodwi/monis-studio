@@ -60,6 +60,16 @@ export function SunIcon(props: IconProps) {
   );
 }
 
+export function MoreVerticalIcon(props: IconProps) {
+  return (
+    <Svg viewBox="0 0 24 24" {...props}>
+      <circle cx="12" cy="5" r="1.8" />
+      <circle cx="12" cy="12" r="1.8" />
+      <circle cx="12" cy="19" r="1.8" />
+    </Svg>
+  );
+}
+
 export function MoonIcon(props: IconProps) {
   return (
     <Svg viewBox="0 0 14.1532 14.1363" {...props}>

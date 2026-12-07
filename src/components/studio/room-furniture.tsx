@@ -8,11 +8,13 @@ import {
 } from '@/components/icons';
 import {
   furnitureCatalog,
+  furnitureImage,
   type FurnitureCategory,
   type FurnitureItem,
   type FurniturePose,
   type FurnitureSelection,
 } from './furniture-placement';
+import { formatRent } from './studio-setup';
 
 const categories = [
   {
@@ -48,7 +50,6 @@ type CatalogProps = {
   onToggle: (category: FurnitureCategory) => void;
   onSelect: (event: React.MouseEvent, item: FurnitureItem) => void;
   onGrab: GrabFurniture;
-  onRemove: RemoveFurniture;
 };
 
 export function FurnitureCatalog({
@@ -59,7 +60,6 @@ export function FurnitureCatalog({
   onToggle,
   onSelect,
   onGrab,
-  onRemove,
 }: CatalogProps) {
   return categories.map(({ id, title, subtitle, Icon, color }) => {
     const expanded = open === id;
@@ -122,7 +122,7 @@ export function FurnitureCatalog({
                       className={`relative block h-16 rounded-xl bg-white ${selected?.id === item.id ? 'ring-2 ring-studio-accent' : 'group-hover:ring-1 group-hover:ring-studio-ink/15'}`}
                     >
                       <Image
-                        src={`/studio/furniture/${item.id}.png`}
+                        src={furnitureImage(item)}
                         alt=""
                         fill
                         sizes="(max-width: 1023px) 50vw, 130px"
@@ -131,18 +131,12 @@ export function FurnitureCatalog({
                       />
                     </span>
                     <span className="mt-1 block text-[12.5px] font-semibold">{item.name}</span>
+                    <span className="block text-[11px] text-studio-soft tabular-nums">
+                      {formatRent(item.weeklyCents)}/wk
+                    </span>
                   </button>
                 ))}
             </div>
-            {selected && (
-              <button
-                type="button"
-                onClick={() => onRemove(selected)}
-                className="mt-2 text-[11px] text-studio-soft underline underline-offset-2"
-              >
-                Remove {selected.name}
-              </button>
-            )}
           </div>
         )}
       </section>
@@ -173,7 +167,7 @@ export function PlacedFurniture({
   hidden,
   preview,
   flipped,
-  image = `/studio/furniture/${item.id}.png`,
+  image = furnitureImage(item),
   dimmed,
   onGrab,
   onKeyDown,

@@ -39,14 +39,12 @@ export default function HomePage() {
               </Link>
             </nav>
 
-            <button
-              type="button"
+            <Link
+              href="/studio/cart"
               className="flex items-center gap-[7px] rounded-[20px] border border-[#dedede] px-4 py-[9px] text-xs text-home-ink transition-colors hover:border-home-ink/35"
-              aria-label="Cart, 0 items"
             >
               Cart
-              <span className="font-semibold">0</span>
-            </button>
+            </Link>
           </header>
 
           <div className="flex flex-1 flex-col gap-[18px] pt-7 lg:pt-[30px]">
