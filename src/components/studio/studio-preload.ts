@@ -2,12 +2,16 @@ import { getImageProps } from 'next/image';
 import { desktopQuery } from '../desktop-viewport';
 import { studioImages, type StudioImage } from './studio-images';
 
+export type PreparedStudioImages = ReadonlyMap<string, HTMLImageElement | null>;
+
 export type StudioProgress = {
   ready: number;
   total: number;
-  status: 'loading' | 'ready' | 'error';
   reloadOnRetry?: boolean;
-};
+} & (
+  | { status: 'loading' | 'error' }
+  | { status: 'ready'; viewport: string; images: PreparedStudioImages }
+);
 
 async function decodeImage(source: StudioImage) {
   const { props } = getImageProps({ ...source, alt: '', fill: true, loading: 'eager' });
@@ -40,7 +44,6 @@ const resources: Resource[] = [
   ...Array.from(studioImages, ([key, source]) => ({ key, load: () => decodeImage(source) })),
 ];
 
-// Retain decoded images for warm returns, but only for one viewport and DPR.
 function newCache(viewport: string) {
   return {
     viewport,
@@ -50,6 +53,13 @@ function newCache(viewport: string) {
 }
 
 let cache = newCache('');
+// Retain the last complete set while preparing at most one replacement size.
+let lastReady: Extract<StudioProgress, { status: 'ready' }> | undefined;
+
+function viewportKey() {
+  return `${window.innerWidth}@${window.devicePixelRatio}`;
+}
+
 function request(resource: Resource, batch: typeof cache) {
   if (batch.decoded.has(resource.key)) return;
   const pending = batch.pending.get(resource.key);
@@ -70,19 +80,27 @@ export async function prepareStudio(
   signal: AbortSignal,
   report: (progress: StudioProgress) => void,
 ) {
-  const viewport = () => `${window.innerWidth}@${window.devicePixelRatio}`;
   while (!signal.aborted && window.matchMedia(desktopQuery).matches) {
-    if (cache.viewport !== viewport()) cache = newCache(viewport());
+    if (cache.viewport !== viewportKey()) {
+      cache = newCache(viewportKey());
+      if (lastReady) cache.decoded.set(fontKey, null);
+    }
     const batch = cache;
     const missing = resources.filter((resource) => !batch.decoded.has(resource.key));
-    const update = (status: StudioProgress['status']) =>
+    const update = (status: StudioProgress['status']) => {
+      const counts = { ready: batch.decoded.size, total: resources.length };
+      if (status === 'ready') {
+        lastReady = { ...counts, status, viewport: batch.viewport, images: batch.decoded };
+        report(lastReady);
+        return;
+      }
       report({
-        ready: batch.decoded.size,
-        total: resources.length,
+        ...counts,
         status,
         // A CSS FontFace that failed stays in its error state for this document.
         reloadOnRetry: status === 'error' && !batch.decoded.has(fontKey),
       });
+    };
     if (!missing.length) {
       update('ready');
       return;
@@ -91,7 +109,7 @@ export async function prepareStudio(
     update('loading');
     let next = 0;
     async function worker() {
-      while (!signal.aborted && next < missing.length && batch.viewport === viewport()) {
+      while (!signal.aborted && next < missing.length && batch.viewport === viewportKey()) {
         const resource = missing[next++];
         try {
           await request(resource, batch);
@@ -102,9 +120,70 @@ export async function prepareStudio(
       }
     }
     await Promise.all(Array.from({ length: Math.min(4, missing.length) }, worker));
-    if (!signal.aborted && batch.viewport === viewport()) {
+    if (!signal.aborted && batch.viewport === viewportKey()) {
       update(batch.decoded.size === resources.length ? 'ready' : 'error');
       return;
     }
   }
+}
+
+export function watchStudioImages(report: (progress: StudioProgress) => void) {
+  let displayedViewport: string | undefined;
+  let observedViewport = viewportKey();
+  let batch = new AbortController();
+  let timer: number | undefined;
+  const listeners = new AbortController();
+
+  function load() {
+    void prepareStudio(batch.signal, (progress) => {
+      // Keep the complete, drawable scene on screen until its replacement is complete too.
+      if (progress.status === 'ready') displayedViewport = progress.viewport;
+      else if (displayedViewport) return;
+      report(progress);
+    });
+  }
+
+  function schedule() {
+    batch.abort();
+    window.clearTimeout(timer);
+    if (!window.matchMedia(desktopQuery).matches || displayedViewport === viewportKey()) return;
+    if (displayedViewport && !window.navigator.onLine) return;
+    batch = new AbortController();
+    timer = window.setTimeout(load, 150);
+  }
+
+  function resized() {
+    const next = viewportKey();
+    if (observedViewport === next) return;
+    observedViewport = next;
+    schedule();
+  }
+
+  function watchDensity() {
+    const density = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    density.addEventListener(
+      'change',
+      () => {
+        watchDensity();
+        resized();
+      },
+      { once: true, signal: listeners.signal },
+    );
+  }
+
+  window.addEventListener('resize', resized, { signal: listeners.signal });
+  window.addEventListener('online', schedule, { signal: listeners.signal });
+  watchDensity();
+  if (lastReady && window.matchMedia(desktopQuery).matches) {
+    displayedViewport = lastReady.viewport;
+    report(lastReady);
+    schedule();
+  } else {
+    load();
+  }
+  return () => {
+    listeners.abort();
+    batch.abort();
+    window.clearTimeout(timer);
+  };
 }

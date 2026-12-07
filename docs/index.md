@@ -2,7 +2,7 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: 92b38d2 + local catalog drop and Desk View chair fixes @ 2026-12-07 -->
+<!-- verified against: 2556709 + local Studio camera image fix @ 2026-12-07 -->
 
 ## Stack
 
@@ -47,7 +47,11 @@ A hidden "Monitor" measure reserves the widest word's width, so the buttons belo
 
 `src/components/studio/studio-images.ts` supplies the same image paths and responsive sizes to the loader and the scene. `studio-preload.ts` uses Next's `getImageProps` to let the browser select each variant, including the different sizes of catalog and placed furniture. A failed image keeps the workspace hidden; **Retry** loads the missing images, while a failed font needs a page reload.
 
-A return visit at the same viewport width and pixel density reuses decoded resources. Leaving stops new requests from being scheduled. The workspace loading boundary is scoped to `src/app/studio/(workspace)/`: opening `/studio/cart` directly or visiting on a screen below 1024px does not start the scene loader.
+The workspace displays the exact optimized URLs the loader decoded. Switching cameras changes the backdrop, furniture artwork and geometry together, including immediately after a drag. Drag previews use the same prepared images as placed pieces; the lamp shares one image between views.
+
+After a change in viewport width or pixel density, the last complete set stays visible while the loader prepares the new sizes in the background. The whole set updates once it has decoded. If the connection drops, the current artwork stays usable and the loader retries the missing resources on reconnect.
+
+Returning from the cart reuses the last complete set. Leaving stops new requests from being scheduled. The workspace loading boundary is scoped to `src/app/studio/(workspace)/`: opening `/studio/cart` directly or visiting on a screen below 1024px does not start the scene loader.
 
 ## Studio controls
 

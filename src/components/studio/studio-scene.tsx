@@ -1,6 +1,6 @@
-import Image from 'next/image';
 import { CloseIcon } from '../icons';
 import { type DeskGeometry, type Theme } from './desk-placement';
+import { PreparedStudioImage } from './prepared-studio-image';
 import { backdropImage, type StudioImage } from './studio-images';
 
 export function StudioBackdrop({
@@ -23,7 +23,7 @@ export function StudioBackdrop({
   return (
     <div className="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
       {(['day', 'night'] as const).map((lighting) => (
-        <Image
+        <PreparedStudioImage
           key={lighting}
           {...backdropImage(lighting, deskView)}
           alt=""
@@ -84,7 +84,7 @@ export function PlacedDeskPiece({
         onPointerDown={onGrab}
         onKeyDown={onKeyDown}
       >
-        <Image
+        <PreparedStudioImage
           {...image}
           alt=""
           fill

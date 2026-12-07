@@ -6,6 +6,10 @@ import photos from './room-photos.json';
 
 export type StudioImage = { src: string; sizes: string };
 
+export function studioImageKey({ src, sizes }: StudioImage) {
+  return `${src} ${sizes}`;
+}
+
 export function backdropImage(theme: Theme, deskView: boolean): StudioImage {
   return { src: deskView ? photos[theme].wall : photos[theme].room, sizes: '100vw' };
 }
@@ -51,4 +55,4 @@ const images = [
   ]),
 ];
 
-export const studioImages = new Map(images.map((image) => [`${image.src} ${image.sizes}`, image]));
+export const studioImages = new Map(images.map((image) => [studioImageKey(image), image]));

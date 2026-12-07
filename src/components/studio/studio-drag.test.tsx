@@ -2,7 +2,10 @@
 import { act, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
+import { StudioImagesContext } from './prepared-studio-image';
 import StudioConfigurator from './studio-configurator';
+import { studioImages } from './studio-images';
+import type { PreparedStudioImages } from './studio-preload';
 import { restoreSetup } from './studio-setup';
 import { StudioSetupProvider } from './studio-setup-provider';
 
@@ -25,11 +28,13 @@ let room: HTMLElement;
 let hit: Element | null;
 const storageKey = 'monis-studio-placed-desk';
 
-async function mountStudio(key = 0) {
+async function mountStudio(key = 0, images: PreparedStudioImages | null = null) {
   await act(() => {
     root.render(
       <StudioSetupProvider key={key}>
-        <StudioConfigurator />
+        <StudioImagesContext.Provider value={images}>
+          <StudioConfigurator />
+        </StudioImagesContext.Provider>
       </StudioSetupProvider>,
     );
   });
@@ -185,6 +190,52 @@ it('keeps the grabbed chair beside the same desk corner after switching views an
     ).toEqual(before);
     expect(localStorage.getItem(storageKey)).toBe(saved);
   }
+});
+
+it('uses the prepared cutouts for a drag preview and switches artwork with the camera', async () => {
+  const images = new Map<string, HTMLImageElement>();
+  for (const [key, image] of studioImages) {
+    const decoded = new Image();
+    decoded.src = `/_next/image?url=${encodeURIComponent(image.src)}&w=640&q=75`;
+    images.set(key, decoded);
+  }
+  await mountStudio(1, images);
+  for (const [category, name] of [
+    ['desk', 'Oak Sit-Stand'],
+    ['chair', 'Mesh Chair'],
+    ['monitor', 'Curved Monitor'],
+    ['lamp', 'Desk Lamp'],
+  ]) {
+    const tile = await openTile(category, name);
+    await act(() => tile.click());
+  }
+  const roomImages = [...room.querySelectorAll('img')];
+  const chair = room.querySelector<HTMLElement>('[data-furniture-handle="chair"]')!;
+  await act(() => {
+    pointer(chair, 'pointerdown', 410, 640);
+    pointer(chair, 'pointermove', 470, 630);
+  });
+  const preview = room.querySelector<HTMLImageElement>('[aria-hidden="true"][style] img')!;
+  expect(preview.src).toBe(chair.parentElement!.querySelector('img')!.src);
+  expect(preview.srcset).toBe('');
+  await act(() => pointer(chair, 'pointerup', 470, 630));
+  const saved = localStorage.getItem(storageKey);
+  await chooseView('Desk View');
+  const deskImages = [...room.querySelectorAll('img')];
+  expect(deskImages.map((image) => new URL(image.src).searchParams.get('url')).sort()).toEqual([
+    '/studio/deskview/curved-monitor.png',
+    '/studio/deskview/mesh-chair.png',
+    '/studio/deskview/oak.png',
+    '/studio/deskview/plaster-day.webp',
+    '/studio/deskview/plaster-night-aligned.webp',
+    '/studio/furniture/desk-lamp.png',
+  ]);
+  expect(deskImages.every((image) => !image.srcset)).toBe(true);
+  const lamp = room
+    .querySelector('[data-furniture-handle="lamp"]')!
+    .parentElement!.querySelector('img');
+  expect(deskImages.filter((image) => roomImages.includes(image))).toEqual([lamp]);
+  expect(localStorage.getItem(storageKey)).toBe(saved);
 });
 
 it('cancels when released back on a tile, on a room control, or outside the workspace', async () => {

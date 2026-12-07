@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import {
   ArmchairIcon,
   ChevronDownIcon,
@@ -14,6 +13,7 @@ import {
   type FurniturePose,
   type FurnitureSelection,
 } from './furniture-placement';
+import { PreparedStudioImage } from './prepared-studio-image';
 import { catalogImage, placedFurnitureImage } from './studio-images';
 import { formatRent } from './studio-setup';
 
@@ -116,7 +116,7 @@ export function FurnitureCatalog({
                     <span
                       className={`relative block h-16 rounded-xl bg-white ${selectedId === item.id ? 'ring-2 ring-studio-accent' : 'group-hover:ring-1 group-hover:ring-studio-ink/15'}`}
                     >
-                      <Image
+                      <PreparedStudioImage
                         {...catalogImage(furnitureImage(item))}
                         alt=""
                         fill
@@ -183,7 +183,7 @@ export function PlacedFurniture({
         transformOrigin: `${pose.contact.x - pose.left}px center`,
       }}
     >
-      <Image
+      <PreparedStudioImage
         {...placedFurnitureImage(item, deskView)}
         alt=""
         fill

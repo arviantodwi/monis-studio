@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ChevronDownIcon, DeskIcon, MoreVerticalIcon, MoonIcon, SunIcon } from '@/components/icons';
@@ -27,6 +26,7 @@ import {
   type SupportingDesk,
 } from './furniture-placement';
 import { deskViewFrame, deskViewSurface, frontDeskGeometry } from './desk-view-placement';
+import { PreparedStudioImage } from './prepared-studio-image';
 import { FurnitureCatalog, PlacedFurniture } from './room-furniture';
 import { StudioCartPreview } from './studio-cart-preview';
 import { catalogImage, placedDeskImage, studioLogo } from './studio-images';
@@ -482,7 +482,7 @@ export default function StudioConfigurator() {
       <header className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[24px] bg-studio-bar py-2.5 pr-3 pl-4 transition-colors duration-500 md:h-14 md:flex-nowrap md:py-0 md:pr-4">
         <div className="flex min-w-0 flex-1 items-center gap-3 pl-1">
           <Link href="/" aria-label="monis Studio home" className="shrink-0">
-            <Image
+            <PreparedStudioImage
               {...studioLogo(theme)}
               width={151}
               height={33}
@@ -802,7 +802,7 @@ export default function StudioConfigurator() {
                               : ''
                         }`}
                       >
-                        <Image
+                        <PreparedStudioImage
                           {...catalogImage(desk.image)}
                           alt=""
                           fill

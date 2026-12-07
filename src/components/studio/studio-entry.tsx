@@ -1,9 +1,10 @@
 'use client';
 
 import { useLayoutEffect, useState } from 'react';
+import { StudioImagesContext } from './prepared-studio-image';
 import StudioConfigurator from './studio-configurator';
 import { StudioLoading } from './studio-loading';
-import { prepareStudio, type StudioProgress } from './studio-preload';
+import { watchStudioImages, type StudioProgress } from './studio-preload';
 import { useStudioSetup } from './studio-setup-provider';
 
 export function StudioEntry() {
@@ -13,9 +14,7 @@ export function StudioEntry() {
 
   useLayoutEffect(() => {
     if (!hydrated) return;
-    const controller = new AbortController();
-    void prepareStudio(controller.signal, setProgress);
-    return () => controller.abort();
+    return watchStudioImages(setProgress);
   }, [attempt, hydrated]);
 
   if (!hydrated || progress?.status !== 'ready') {
@@ -30,5 +29,9 @@ export function StudioEntry() {
       />
     );
   }
-  return <StudioConfigurator />;
+  return (
+    <StudioImagesContext.Provider value={progress.images}>
+      <StudioConfigurator />
+    </StudioImagesContext.Provider>
+  );
 }

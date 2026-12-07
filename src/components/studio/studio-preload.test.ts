@@ -1,15 +1,20 @@
 import { getImageProps } from 'next/image';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
-import { backdropImage } from './studio-images';
-import type { StudioProgress } from './studio-preload';
+import { backdropImage, studioImageKey } from './studio-images';
+import type { PreparedStudioImages, StudioProgress } from './studio-preload';
 
 function browser(width: number) {
-  const viewport = {
+  const density = new EventTarget();
+  const viewport = Object.assign(new EventTarget(), {
     innerWidth: width,
     devicePixelRatio: 1,
     location: new URL('http://localhost/studio'),
-    matchMedia: () => ({ matches: viewport.innerWidth >= 1024 }),
-  };
+    navigator: { onLine: true },
+    setTimeout,
+    clearTimeout,
+    matchMedia: (query: string) =>
+      query.startsWith('(resolution:') ? density : { matches: viewport.innerWidth >= 1024 },
+  });
   const decode = vi
     .fn<(src: string, srcset: string, sizes: string) => Promise<void>>()
     .mockResolvedValue(undefined);
@@ -24,18 +29,23 @@ function browser(width: number) {
       sizes = '';
       srcset = '';
       get currentSrc() {
-        return this.src;
+        // Model two browser-selected candidates, both different from the src fallback.
+        const candidates = this.srcset.split(', ');
+        return candidates[viewport.devicePixelRatio - 1]?.split(' ')[0] || this.src;
       }
       decode() {
         return decode(this.src, this.srcset, this.sizes);
       }
     },
   );
-  return { viewport, decode, fonts };
+  return { viewport, density, decode, fonts };
 }
 
 beforeEach(() => vi.resetModules());
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 it('waits for a delayed Desk View wall to decode, retries only the failure, and reuses a ready scene', async () => {
   const { decode, fonts } = browser(1440);
@@ -92,6 +102,61 @@ it('holds the workspace for its fonts and offers a fresh document for a failed f
   delayed.reject(new Error('Font unavailable'));
   await loading;
   expect(report.mock.lastCall?.[0]).toMatchObject({ status: 'error', reloadOnRetry: true });
+});
+
+it('keeps the prepared artwork across a failed resolution upgrade and publishes the retry together', async () => {
+  vi.useFakeTimers();
+  const { viewport, density, decode } = browser(1024);
+  const { watchStudioImages } = await import('./studio-preload');
+  const wall = backdropImage('day', true);
+  const props = getImageProps({ ...wall, fill: true, alt: '' }).props;
+  const candidates = props.srcSet!.split(', ').map((entry) => entry.split(' ')[0]);
+  const shown: PreparedStudioImages[] = [];
+  const report = vi.fn((progress: StudioProgress) => {
+    if (progress.status === 'ready') shown.push(progress.images);
+  });
+  const stop = watchStudioImages(report);
+  await vi.advanceTimersByTimeAsync(0);
+  const key = studioImageKey(wall);
+  expect(shown[0].get(key)?.src).toBe(candidates[0]);
+
+  const delayed = Promise.withResolvers<void>();
+  decode
+    .mockClear()
+    .mockImplementation((src) => (src === props.src ? delayed.promise : Promise.resolve()));
+  report.mockClear();
+  viewport.devicePixelRatio = 2;
+  density.dispatchEvent(new Event('change'));
+  await vi.advanceTimersByTimeAsync(200);
+  expect(decode).toHaveBeenCalledWith(props.src, props.srcSet, wall.sizes);
+  delayed.reject(new Error('Connection lost'));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(report).not.toHaveBeenCalled();
+
+  decode.mockClear().mockResolvedValue(undefined);
+  viewport.dispatchEvent(new Event('online'));
+  await vi.advanceTimersByTimeAsync(200);
+  expect(decode).toHaveBeenCalledTimes(1);
+  expect(report).toHaveBeenCalledTimes(1);
+  expect(shown[1].get(key)?.src).toBe(candidates[1]);
+  expect(shown[0].get(key)?.src).toBe(candidates[0]);
+
+  decode.mockClear();
+  viewport.innerWidth = 1600;
+  viewport.dispatchEvent(new Event('resize'));
+  stop();
+  await vi.advanceTimersByTimeAsync(200);
+  expect(decode).not.toHaveBeenCalled();
+
+  // Returning from the cart offline can still use the complete set for the old width.
+  viewport.navigator.onLine = false;
+  report.mockClear();
+  const leave = watchStudioImages(report);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(report).toHaveBeenCalledTimes(1);
+  expect(shown.at(-1)).toBe(shown[1]);
+  expect(decode).not.toHaveBeenCalled();
+  leave();
 });
 
 it('skips narrow screens and stops scheduling work when navigation abandons the workspace', async () => {
