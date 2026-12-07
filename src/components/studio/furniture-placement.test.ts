@@ -190,8 +190,10 @@ it('keeps both chairs in scale with the desks in shallow and tall rooms, even be
   }
 });
 
-it('leaves headroom for the larger monitor at both stops in the shallowest landscape framing', () => {
-  const room = { width: 1000, height: 390 };
+it.each([
+  { width: 1000, height: 390 },
+  { width: 3400, height: 972 },
+])('leaves headroom for the monitor at both wall stops in a $width × $height crop', (room) => {
   const floor = createRoomFloor(room, true);
   for (const art of Object.values(deskCutouts)) {
     const wall = createWallPlacement(art, room, true)!;

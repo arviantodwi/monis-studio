@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { CloseIcon } from '../icons';
 import {
   backdropPosition,
@@ -10,15 +9,15 @@ import {
 import { PreparedStudioImage } from './prepared-studio-image';
 import { backdropImage, type StudioImage } from './studio-images';
 
-export function studioLightStyle(room: RoomSize, deskView: boolean, wide: boolean): CSSProperties {
+export function studioLights(room: RoomSize, deskView: boolean, wide: boolean) {
   const photo = fitStudioPhoto(room, deskView, wide);
   // The blue window reflection and amber pool occupy different parts of each photo.
   const windowX = deskView ? 0.08 : 0.36;
   const amberX = deskView ? 0.98 : 0.8;
   return {
-    '--studio-window-x': `${photo.left + photo.width * windowX}px`,
-    '--studio-amber-x': `${photo.left + photo.width * amberX}px`,
-  } as CSSProperties;
+    windowX: photo.left + photo.width * windowX,
+    amberX: photo.left + photo.width * amberX,
+  };
 }
 
 export function StudioBackdrop({
@@ -103,8 +102,8 @@ export function PlacedDeskPiece({
           fill
           loading="eager"
           draggable={false}
-          className="pointer-events-none object-cover object-top drop-shadow-[0_2px_3px_rgba(45,28,12,0.20)]"
-          cutout={{ category: 'desk', left: geometry.left }}
+          className="object-cover object-top"
+          cutout={{ category: 'desk', left: geometry.left, width: geometry.width }}
         />
       </div>
       {onRemove && !hidden && (

@@ -7,6 +7,7 @@ function browser(width: number) {
   const density = new EventTarget();
   const viewport = Object.assign(new EventTarget(), {
     innerWidth: width,
+    innerHeight: 768,
     devicePixelRatio: 1,
     location: new URL('http://localhost/studio'),
     navigator: { onLine: true },
@@ -66,7 +67,7 @@ it('waits for a delayed Desk View wall to decode, retries only the failure, and 
     expect(state?.status).toBe('loading');
     expect(state?.ready).toBe(state!.total - 1);
   });
-  expect(decode).toHaveBeenCalledWith(wall.src, wall.srcSet, '100vw');
+  expect(decode).toHaveBeenCalledWith(wall.src, wall.srcSet, wall.sizes);
   delayed.reject(new Error('Image unavailable'));
   await loading;
   expect(report.mock.lastCall?.[0]).toMatchObject({ status: 'error', reloadOnRetry: false });
@@ -74,8 +75,11 @@ it('waits for a delayed Desk View wall to decode, retries only the failure, and 
   decode.mockClear().mockResolvedValue(undefined);
   fonts.mockClear();
   await prepareStudio(signal, report);
-  expect(decode).toHaveBeenCalledTimes(1);
-  expect(decode).toHaveBeenCalledWith(wall.src, wall.srcSet, '100vw');
+  const pinned = wall.srcSet!.split(' ')[0];
+  expect(decode.mock.calls).toEqual([
+    [wall.src, wall.srcSet, wall.sizes],
+    [pinned, '', wall.sizes],
+  ]);
   expect(fonts).not.toHaveBeenCalled();
   expect(report.mock.lastCall?.[0].status).toBe('ready');
 
@@ -136,10 +140,20 @@ it('keeps the prepared artwork across a failed resolution upgrade and publishes 
   decode.mockClear().mockResolvedValue(undefined);
   viewport.dispatchEvent(new Event('online'));
   await vi.advanceTimersByTimeAsync(200);
-  expect(decode).toHaveBeenCalledTimes(1);
+  expect(decode.mock.calls).toEqual([
+    [props.src, props.srcSet, wall.sizes],
+    [candidates[1], '', wall.sizes],
+  ]);
   expect(report).toHaveBeenCalledTimes(1);
   expect(shown[1].get(key)?.src).toBe(candidates[1]);
   expect(shown[0].get(key)?.src).toBe(candidates[0]);
+
+  // Height alone changes the cover fit. An unchanged candidate keeps its decoded pixels.
+  viewport.innerHeight = 900;
+  viewport.dispatchEvent(new Event('resize'));
+  await vi.advanceTimersByTimeAsync(200);
+  expect(shown).toHaveLength(3);
+  expect(shown[2].get(key)).toBe(shown[1].get(key));
 
   decode.mockClear();
   viewport.innerWidth = 1600;
@@ -154,7 +168,7 @@ it('keeps the prepared artwork across a failed resolution upgrade and publishes 
   const leave = watchStudioImages(report);
   await vi.advanceTimersByTimeAsync(200);
   expect(report).toHaveBeenCalledTimes(1);
-  expect(shown.at(-1)).toBe(shown[1]);
+  expect(shown.at(-1)).toBe(shown[2]);
   expect(decode).not.toHaveBeenCalled();
   leave();
 });
@@ -172,12 +186,16 @@ it('skips narrow screens and stops scheduling work when navigation abandons the 
   const delayed = Promise.withResolvers<void>();
   decode.mockReturnValue(delayed.promise);
   const loading = prepareStudio(controller.signal, report);
-  const started = decode.mock.calls.length;
-  expect(started).toBeGreaterThan(0);
+  const started = [...decode.mock.calls];
+  expect(started.length).toBeGreaterThan(0);
   controller.abort();
   report.mockClear();
   delayed.resolve();
   await loading;
-  expect(decode).toHaveBeenCalledTimes(started);
+  // An in-flight image can finish pinning its selected URL. No new resource starts.
+  const pins = started
+    .filter(([, srcset]) => srcset)
+    .map(([, srcset, sizes]) => [srcset.split(' ')[0], '', sizes]);
+  expect(decode.mock.calls.slice(started.length)).toEqual(pins);
   expect(report).not.toHaveBeenCalled();
 });

@@ -46,7 +46,10 @@ export const furnitureCatalog = [
     weeklyCents: 400,
     width: 409,
     height: 592,
-    widthOnDesk: 0.19,
+    // The angled monitor is taller relative to its width. This room span keeps
+    // the lamp at the same 3/4 of the monitor's height as in the front photo.
+    widthCm: 33.4,
+    frontWidthOnDesk: 0.19,
     base: {
       left: 223,
       right: 400,
@@ -428,11 +431,7 @@ export function chairSurface(
 }
 
 export function roomTabletopSurface(item: TabletopItem, floor: RoomFloor, desk: SupportingDesk) {
-  const width =
-    item.category === 'monitor'
-      ? item.widthCm * floor.deskPixelsPerCm(desk.geometry.t)
-      : desk.geometry.width * item.widthOnDesk;
-  return tabletopSurface(item, desk, width);
+  return tabletopSurface(item, desk, item.widthCm * floor.deskPixelsPerCm(desk.geometry.t));
 }
 
 export function furnitureSurface(

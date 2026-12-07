@@ -8,6 +8,30 @@ for (const [name, art] of Object.entries(deskCutouts)) {
   describe(`${name} along the shared wall`, () => {
     const wall = createWallPlacement(art, { width: 1376, height: 768 }, true)!;
 
+    it('keeps its calibrated width and rear-foot anchor on the photograph from 1024px to ultrawide', () => {
+      for (const [width, height] of [
+        [1024, 768],
+        [1024, 900],
+        [1280, 720],
+        [1440, 900],
+        [1920, 1080],
+        [2560, 1080],
+        [3440, 1440],
+      ]) {
+        const room = { width: width - 40, height: height - 108 };
+        const scale = Math.max(room.width / 1376, room.height / 768);
+        const cropped = createWallPlacement(art, room, true)!;
+        for (const t of [0.4, 0.5, 0.65]) {
+          const reference = wall.geometry(t);
+          const pose = cropped.geometry(t);
+          expect(pose.width).toBeCloseTo(reference.width * scale);
+          expect(pose.height).toBeCloseTo(reference.height * scale);
+          expect(pose.left).toBeCloseTo(reference.left * scale + (room.width - 1376 * scale) / 2);
+          expect(pose.top).toBeCloseTo(reference.top * scale + room.height - 768 * scale);
+        }
+      }
+    });
+
     it('keeps both rear feet on the wall, including at both stops', () => {
       const left = wall.geometry(-1);
       const right = wall.geometry(2);

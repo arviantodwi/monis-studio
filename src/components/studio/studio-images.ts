@@ -10,8 +10,19 @@ export function studioImageKey({ src, sizes }: StudioImage) {
   return `${src} ${sizes}`;
 }
 
+// Match the desktop workspace's 1.25rem insets, 3.5rem header and .75rem gap.
+// A tall crop needs the full cover-fit photo width, not just the visible width.
+function coverWidth(photo: { width: number; height: number }) {
+  return `max(100vw - 2.5rem, (100svh - 6.75rem) * ${photo.width / photo.height})`;
+}
+
+const roomPhotoWidth = coverWidth(photos.native);
+const wallPhotoWidth = coverWidth(photos.wallNative);
+
 export function backdropImage(theme: Theme, deskView: boolean): StudioImage {
-  return { src: deskView ? photos[theme].wall : photos[theme].room, sizes: '100vw' };
+  return deskView
+    ? { src: photos[theme].wall, sizes: wallPhotoWidth }
+    : { src: photos[theme].room, sizes: roomPhotoWidth };
 }
 
 export function studioLogo(theme: Theme): StudioImage {
@@ -27,12 +38,15 @@ export function catalogImage(src: string): StudioImage {
 
 // Use a stable slot per camera, so moving a piece doesn't select a new download.
 export function placedDeskImage(art: DeskCutout, deskView: boolean): StudioImage {
-  return deskView ? { src: art.front.image, sizes: '83vw' } : { src: art.image, sizes: '34vw' };
+  return deskView
+    ? { src: art.front.image, sizes: '83vw' }
+    : { src: art.image, sizes: `calc(${roomPhotoWidth} * 0.34)` };
 }
 
 export function placedFurnitureImage(item: FurnitureItem, deskView: boolean): StudioImage {
-  if (item.category === 'lamp') return { src: furnitureImage(item), sizes: '16vw' };
-  if (!deskView) return { src: furnitureImage(item), sizes: '21vw' };
+  if (item.category === 'lamp')
+    return { src: furnitureImage(item), sizes: `max(16vw, ${roomPhotoWidth} * 0.082)` };
+  if (!deskView) return { src: furnitureImage(item), sizes: `calc(${roomPhotoWidth} * 0.21)` };
   // Only the chair back is visible in Desk View; the monitor spans up to 80/140 of the desk.
   return { src: deskViewImage(item), sizes: item.category === 'chair' ? '29vw' : '48vw' };
 }

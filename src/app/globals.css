@@ -46,6 +46,7 @@
 
   /* Keep the full monitor above the tabletop at the far wall stop in landscape. */
   --studio-room-min-height: max(300px, 39vw);
+  --studio-daylight: 1;
   --studio-page: #f2efe8;
   --studio-bar: #fbfaf7;
   --studio-main: #e9e5dc;
@@ -98,6 +99,7 @@
 }
 
 .studio-theme[data-theme='night'] {
+  --studio-daylight: 0;
   --studio-page: #232323;
   --studio-bar: #121212;
   --studio-main: #171816;
@@ -174,7 +176,7 @@ body {
 }
 
 .studio-catalog-section:has(.studio-catalog-tile:enabled:is(:hover, :focus-visible)),
-.studio-catalog-section[data-needs-desk]:is(:hover, :has(> button:focus-visible)) {
+.studio-catalog-section[data-needs-desk]:has(.studio-catalog-tile:disabled:hover) {
   .studio-catalog-subtitle {
     visibility: hidden;
   }
@@ -299,37 +301,45 @@ body {
   height: 42.22%;
 }
 
-/* Multiply the light into the cutout's own alpha silhouette. Stops stay on
-   the photographed wall as pieces move, even when the artwork is mirrored. */
+/* A replacement inherits the room's current fade, even halfway through it. */
+@property --studio-daylight {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+[data-studio-view] {
+  transition: --studio-daylight 700ms;
+}
+
+[data-studio-cutout] > img {
+  opacity: var(--studio-daylight);
+}
+
 [data-cutout-shade] {
-  --cool-stop: calc(var(--studio-window-x) - var(--studio-cutout-left));
-  --warm-stop: calc(var(--studio-amber-x) - var(--studio-cutout-left));
-  background: linear-gradient(
-    var(--studio-light-direction),
-    #3b6c82 var(--cool-stop),
-    #473929 calc((var(--cool-stop) + var(--warm-stop)) / 2),
-    #d69c60 var(--warm-stop)
-  );
+  opacity: calc(1 - var(--studio-daylight));
+  /* Add the two weighted images inside the isolated cutout to preserve edge alpha. */
+  mix-blend-mode: plus-lighter;
+}
+
+/* CSS fallback when a 2D canvas is unavailable. */
+[data-mask-fallback] {
+  background-color: white;
+  background-blend-mode: multiply;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
   mask-repeat: no-repeat;
   mask-position: center;
   mask-size: contain;
-  mix-blend-mode: multiply;
-  opacity: 0;
-  transition: opacity 700ms;
 }
 
-[data-cutout-shade='desk'] {
+[data-cutout-shade='desk'][data-mask-fallback] {
   /* The close-up camera crops the desk at the bottom, exactly like its image. */
+  background-position: top;
+  background-size: cover;
   mask-position: top;
   mask-size: cover;
-}
-
-.studio-theme[data-theme='night'] [data-cutout-shade] {
-  opacity: 0.85;
-}
-
-.studio-theme[data-theme='night'] [data-cutout-shade='monitor'] {
-  opacity: 0.28;
 }
 
 /* A mouse can reach the desk through the empty space around a stand or arm.
@@ -351,7 +361,7 @@ body {
       0 76%
     );
   }
-  [data-studio-view='desk'] [data-furniture-handle='monitor'] {
+  [data-studio-camera='desk'] [data-furniture-handle='monitor'] {
     clip-path: polygon(
       0 0,
       100% 0,

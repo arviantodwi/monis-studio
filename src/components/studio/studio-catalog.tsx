@@ -152,7 +152,7 @@ export function StudioCatalog({
             </span>
             <span className="mt-0.5 grid text-[11px] leading-tight text-studio-muted">
               <span className="studio-catalog-subtitle [grid-area:1/1]">{subtitle}</span>
-              {(expanded || needsDesk) && (
+              {expanded && (
                 <span className="studio-catalog-hint invisible [grid-area:1/1]">
                   {needsDesk
                     ? 'Place desk on the room first to use these items'

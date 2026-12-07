@@ -89,7 +89,7 @@ export const deskCutouts = {
 
 const modeledDesks = Object.values(deskCutouts);
 
-const DESK_ROOM_WIDTH_FRACTION = 0.32;
+const DESK_PHOTO_WIDTH_FRACTION = 0.32;
 // Native pixels in the aligned 2752 × 1536 photos. The rear pads follow the
 // shared wall/floor seam, between the door reveal and the raised step.
 const wallAxis = [
@@ -210,6 +210,7 @@ function projectRoom(room: RoomSize, wide: boolean) {
   }
   return {
     room,
+    deskReferenceWidth: DESK_PHOTO_WIDTH_FRACTION * (wide ? photo.width : room.width),
     wall: wallAxis.map(project),
     upper: floorEdge.map(project),
     foreground: foreground.map(project),
@@ -244,10 +245,14 @@ function wallPlacement(art: DeskCutout, floor: ReturnType<typeof projectRoom>) {
   const belowAnchor = art.height + Math.max(0, shear * art.width) - anchorAfterShear;
   const leftScale = 0.88;
   const rightScale = 1.06;
-  // Keep the whole height visible even when the room photo is cropped.
+  // The rear pads to the highest tabletop edge span at most 0.44 desk widths;
+  // the 80 cm monitor extends another 0.45 above it. Keep this headroom at
+  // both ends on ultrawide crops, even before a monitor is added.
+  const headroom = Math.max(aboveAnchor, 0.89 * art.width);
   const unit = Math.min(
-    (DESK_ROOM_WIDTH_FRACTION * room.width) / art.width,
-    wallTop / (leftScale * aboveAnchor),
+    floor.deskReferenceWidth / art.width,
+    wallTop / (leftScale * headroom),
+    end.y / (rightScale * headroom),
     (bottom - wallTop - rise) / (rightScale * belowAnchor),
     (rightLimit - leftLimit) / (rightScale * (art.width - leftRear.x)),
   );
@@ -302,7 +307,7 @@ export function createRoomFloor(
     // Mean projected width / mean catalog width. If the crop hides the whole
     // wall, use the desk's normal room width as the chair's scale reference.
     const totalWidthPx = walls.reduce(
-      (sum, wall) => sum + (wall?.geometry(t).width ?? DESK_ROOM_WIDTH_FRACTION * room.width),
+      (sum, wall) => sum + (wall?.geometry(t).width ?? floor.deskReferenceWidth),
       0,
     );
     return totalWidthPx / totalWidthCm;

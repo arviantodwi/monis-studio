@@ -1,14 +1,12 @@
 'use client';
 
 import Image, { type ImageProps } from 'next/image';
-import { createContext, useContext, type CSSProperties } from 'react';
-import type { CartCategory } from './studio-setup';
+import { createContext, useContext } from 'react';
+import { StudioCutoutShade, type Cutout } from './studio-cutout-shade';
 import { studioImageKey, type StudioImage } from './studio-images';
 import type { PreparedStudioImages } from './studio-preload';
 
 export const StudioImagesContext = createContext<PreparedStudioImages | null>(null);
-
-type Cutout = { category: CartCategory; left: number; flipped?: boolean };
 
 export function PreparedStudioImage({
   src,
@@ -30,21 +28,17 @@ export function PreparedStudioImage({
     />
   );
   if (!cutout) return image;
+  const shadow =
+    cutout.category === 'desk'
+      ? 'drop-shadow-[0_2px_3px_rgba(45,28,12,0.20)]'
+      : 'drop-shadow-[0_2px_2px_rgba(45,28,12,0.18)] group-focus-within:drop-shadow-[0_0_2px_var(--studio-accent)]';
   return (
-    <>
+    <span
+      data-studio-cutout=""
+      className={`pointer-events-none absolute inset-0 isolate ${shadow}`}
+    >
       {image}
-      <span
-        aria-hidden="true"
-        data-cutout-shade={cutout.category}
-        className="pointer-events-none absolute inset-0"
-        style={
-          {
-            maskImage: `url("${decoded?.src ?? src}")`,
-            '--studio-cutout-left': `${cutout.left}px`,
-            '--studio-light-direction': cutout.flipped ? 'to left' : 'to right',
-          } as CSSProperties
-        }
-      />
-    </>
+      <StudioCutoutShade cutout={cutout} decoded={decoded} src={src} />
+    </span>
   );
 }

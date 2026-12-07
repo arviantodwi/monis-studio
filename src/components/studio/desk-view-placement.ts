@@ -73,7 +73,7 @@ function frontTabletop(
   const front = tabletopSurface(
     item.category === 'monitor' ? frontMonitor : item,
     { art, geometry: frontDeskGeometry(art, frame, desk.geometry.t) },
-    item.category === 'monitor' ? item.widthCm * pxPerCm : item.widthOnDesk * frame.width,
+    item.category === 'monitor' ? item.widthCm * pxPerCm : item.frontWidthOnDesk * frame.width,
   );
   function fromRoom(pose: FurniturePose) {
     const contact = front.plane.project(room.plane.unproject(pose.contact));

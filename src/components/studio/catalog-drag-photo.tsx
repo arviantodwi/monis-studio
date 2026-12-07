@@ -3,17 +3,32 @@ import { CatalogProductImage, type CatalogProduct } from './studio-catalog';
 
 const restoreAnimationId = 'studio-photo-restore';
 
-export function containsPoint(rect: DOMRect, { x, y }: Point) {
+type Bounds = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
+
+function containsPoint(rect: Bounds, { x, y }: Point) {
   return x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
 }
 
-// Pointer events can skip over the edge entirely on a fast drag.
-export function railExitPoint(from: Point, to: Point, rail: DOMRect): Point {
+export function catalogDropAreas(room: Bounds, rail: Bounds, point: Point) {
+  // The top and right gutters belong to the catalog. Only the exposed room
+  // beside the rail or beneath its bottom edge can receive the product.
+  return [
+    { left: room.left, top: room.top, right: rail.left, bottom: room.bottom },
+    { left: room.left, top: rail.bottom, right: rail.right, bottom: room.bottom },
+  ].filter((area) => containsPoint(area, point));
+}
+
+// A fast diagonal move can enter both rectangles between pointer events.
+// Freeze the outgoing photo at the first exposed edge the pointer crossed.
+export function workspaceEntryPoint(from: Point, to: Point, areas: Bounds[]): Point {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
-  const tx = dx === 0 ? Infinity : ((dx > 0 ? rail.right : rail.left) - from.x) / dx;
-  const ty = dy === 0 ? Infinity : ((dy > 0 ? rail.bottom : rail.top) - from.y) / dy;
-  const t = Math.max(0, Math.min(tx, ty, 1));
+  const entry = areas.map(({ left, right, top, bottom }) => {
+    const tx = dx === 0 ? 0 : ((dx > 0 ? left : right) - from.x) / dx;
+    const ty = dy === 0 ? 0 : ((dy > 0 ? top : bottom) - from.y) / dy;
+    return Math.max(0, tx, ty);
+  });
+  const t = Math.min(...entry, 1);
   return { x: from.x + t * dx, y: from.y + t * dy };
 }
 

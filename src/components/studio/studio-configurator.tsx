@@ -3,11 +3,11 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { MoreVerticalIcon, MoonIcon, SunIcon } from '@/components/icons';
 import {
-  containsPoint,
+  catalogDropAreas,
   FloatingCatalogPhoto,
   grabCatalogPhoto,
-  railExitPoint,
   restoreCatalogPhoto,
+  workspaceEntryPoint,
   type CatalogPhotoPreview,
 } from './catalog-drag-photo';
 import { CatalogRail } from './catalog-rail';
@@ -30,8 +30,9 @@ import { deskViewFrame, deskViewSurface, frontDeskGeometry } from './desk-view-p
 import { PlacedFurniture } from './room-furniture';
 import { StudioCartPreview } from './studio-cart-preview';
 import { StudioCatalog, type CatalogProduct } from './studio-catalog';
+import { StudioLightContext } from './studio-cutout-shade';
 import { placedDeskImage } from './studio-images';
-import { PlacedDeskPiece, StudioBackdrop, studioLightStyle } from './studio-scene';
+import { PlacedDeskPiece, StudioBackdrop, studioLights } from './studio-scene';
 import { emptySetup, removeSetupItem, type CartCategory } from './studio-setup';
 import { useStudioSetup } from './studio-setup-provider';
 import { StudioTopbar } from './studio-topbar';
@@ -59,11 +60,15 @@ type DragPreview =
   | CatalogPhotoPreview
   | { kind: 'room'; placement: RoomPlacement | null; liftedId?: CatalogProduct['id'] };
 type PreviewLayers = { active: DragPreview; leaving?: DragPreview };
-type PointerSample = { active: DragPreview; point: Point; rail?: DOMRect };
+type PointerSample = {
+  active: DragPreview;
+  point: Point;
+  dropAreas?: ReturnType<typeof catalogDropAreas>;
+};
 
 function movePreview(
   current: PreviewLayers | null,
-  { active, point, rail }: PointerSample,
+  { active, point, dropAreas }: PointerSample,
   session: DragSession,
 ): PreviewLayers {
   const previous = current?.active;
@@ -74,11 +79,15 @@ function movePreview(
       leaving: previous?.kind === 'room' && previous.placement ? previous : undefined,
     };
   }
-  if (!active.placement || !session.photo || !rail) return { active };
+  if (!active.placement || !session.photo || !dropAreas) return { active };
   const from = previous?.kind === 'photo' ? previous.point : session.start;
   return {
     active,
-    leaving: { kind: 'photo', grab: session.photo, point: railExitPoint(from, point, rail) },
+    leaving: {
+      kind: 'photo',
+      grab: session.photo,
+      point: workspaceEntryPoint(from, point, dropAreas),
+    },
   };
 }
 
@@ -106,7 +115,8 @@ export default function StudioConfigurator() {
   const wide = viewport?.wide ?? true;
   const roomSize = viewport?.room;
   const wallSwitch = !deskView && roomSize ? wallSwitchBounds(roomSize, wide) : null;
-  const frame = deskView && viewport ? deskViewFrame(viewport.stage) : null;
+  const deskFrame = viewport ? deskViewFrame(viewport.stage) : null;
+  const frame = deskView ? deskFrame : null;
   const placedDesk = placed && availableDesk(placed.id);
   const placedWall = placedDesk && roomSize && createWallPlacement(placedDesk.art, roomSize, wide);
   const placedGeometry = placed && placedWall?.geometry(placed.t);
@@ -123,29 +133,31 @@ export default function StudioConfigurator() {
     deskDrag?.valid && previewGeometry
       ? { art: deskDrag.desk.art, geometry: previewGeometry }
       : supportingDesk;
-  function surfaceFor(item: FurnitureItem, support: SupportingDesk | null = supportingDesk) {
+  function surfaceFor(
+    item: FurnitureItem,
+    support: SupportingDesk | null = supportingDesk,
+    cameraFrame = frame,
+  ) {
     if (!floor) return null;
-    return frame
-      ? deskViewSurface(item, floor, support, frame, furniture.chair)
+    return cameraFrame
+      ? deskViewSurface(item, floor, support, cameraFrame, furniture.chair)
       : furnitureSurface(item, floor, support);
   }
-  const visibleFurniture = furnitureCatalog
-    .flatMap((item) => {
-      const selected = furniture[item.category];
-      if (selected?.id !== item.id) return [];
-      const pose = surfaceFor(item, visibleSupport)?.at(selected);
-      return pose ? [{ item, pose }] : [];
-    })
-    .sort((a, b) => a.pose.contact.y - b.pose.contact.y);
-  const deskCenterX = visibleSupport
-    ? (frame?.center ?? visibleSupport.geometry.left + visibleSupport.geometry.width / 2)
-    : undefined;
-  const monitorContactX =
-    drag?.kind === 'furniture' &&
-    drag.item.category === 'monitor' &&
-    (drag.valid || drag.source === 'placed')
-      ? drag.pose.contact.x
-      : visibleFurniture.find((entry) => entry.item.category === 'monitor')?.pose.contact.x;
+  function projectFurniture(support: SupportingDesk | null, cameraFrame: typeof frame) {
+    return furnitureCatalog
+      .flatMap((item) => {
+        const selected = furniture[item.category];
+        if (selected?.id !== item.id) return [];
+        const pose = surfaceFor(item, support, cameraFrame)?.at(selected);
+        return pose ? [{ item, pose }] : [];
+      })
+      .sort((a, b) => a.pose.contact.y - b.pose.contact.y);
+  }
+  const cameraFurniture = {
+    room: projectFurniture(deskView ? supportingDesk : visibleSupport, null),
+    desk: projectFurniture(deskView ? visibleSupport : supportingDesk, deskFrame),
+  };
+  const visibleFurniture = cameraFurniture[view];
 
   useLayoutEffect(() => {
     if (!leaving) return;
@@ -186,16 +198,24 @@ export default function StudioConfigurator() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [moreOpen]);
 
-  function computePlacement(event: PointerEvent, session: DragSession): RoomPlacement | null {
-    const room = roomRef.current;
-    if (!room) return null;
-    const rect = room.getBoundingClientRect();
+  function initialDeskPosition(
+    desk: AvailableDesk,
+    wall: NonNullable<ReturnType<typeof createWallPlacement>>,
+  ) {
+    if (placedGeometry) return placedGeometry.t;
+    if (!viewport?.wide) return 0.5;
+    // Keep a newly selected desk clear of the rail without shrinking it or
+    // restricting where the user can drag it along the photographed wall.
+    const clearRight = viewport.stage.left + viewport.stage.width;
+    return Math.min(0.5, wall.positionAtX(clearRight, desk.art.width));
+  }
+
+  function computePlacement(
+    event: PointerEvent,
+    session: DragSession,
+    rect: DOMRect,
+  ): RoomPlacement | null {
     const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-    let overRoom = true;
-    if (session.source === 'catalog') {
-      const hit = document.elementFromPoint(event.clientX, event.clientY);
-      overRoom = room.contains(hit) && !hit?.closest('[data-room-control]');
-    }
     const { source } = session;
     if (session.kind === 'desk') {
       const wall = createWallPlacement(session.desk.art, rect, wide);
@@ -205,9 +225,9 @@ export default function StudioConfigurator() {
         desk: session.desk,
         source,
         t: frame
-          ? wall.geometry(placedGeometry?.t ?? 0.5).t
+          ? wall.geometry(initialDeskPosition(session.desk, wall)).t
           : wall.positionAtX(point.x, session.grabX),
-        valid: overRoom,
+        valid: true,
       };
     }
     const surface = surfaceFor(session.item);
@@ -233,25 +253,30 @@ export default function StudioConfigurator() {
         source,
         pose,
         // The workspace receives the drop; the snapped base must fit its surface.
-        valid: overRoom && (source === 'placed' || surface.accepts(pose.contact)),
+        valid: source === 'placed' || surface.accepts(pose.contact),
       }
     );
   }
 
   const previewAt = useEffectEvent((event: PointerEvent, session: DragSession): PointerSample => {
     const point = { x: event.clientX, y: event.clientY };
+    const room = roomRef.current;
+    const rect = room?.getBoundingClientRect();
     const rail = session.photo && catalogRef.current?.getBoundingClientRect();
-    // The gaps between sections pass pointer events through to the room but belong to the rail.
-    if (session.photo && rail && containsPoint(rail, point)) {
-      return { active: { kind: 'photo', grab: session.photo, point }, rail, point };
+    const dropAreas = rect && rail && catalogDropAreas(rect, rail, point);
+    if (session.photo) {
+      const hit = document.elementFromPoint(point.x, point.y);
+      if (!dropAreas?.length || !room?.contains(hit) || hit?.closest('[data-room-control]')) {
+        return { active: { kind: 'photo', grab: session.photo, point }, point };
+      }
     }
     return {
       active: {
         kind: 'room',
-        placement: computePlacement(event, session),
+        placement: rect ? computePlacement(event, session, rect) : null,
         liftedId: session.photo?.product.id,
       },
-      rail,
+      dropAreas,
       point,
     };
   });
@@ -263,10 +288,10 @@ export default function StudioConfigurator() {
     }));
   }
 
-  function placeDesk(desk: AvailableDesk, requestedT: number) {
-    const geometry =
-      roomSize && createWallPlacement(desk.art, roomSize, wide)?.geometry(requestedT);
-    if (!geometry) return;
+  function placeDesk(desk: AvailableDesk, requestedT?: number) {
+    const wall = roomSize && createWallPlacement(desk.art, roomSize, wide);
+    if (!wall) return;
+    const geometry = wall.geometry(requestedT ?? initialDeskPosition(desk, wall));
     // If this move displaced the chair, keep the spot shown in the preview
     // even when the desk is moved away or removed later.
     setSetup((current) => {
@@ -446,7 +471,7 @@ export default function StudioConfigurator() {
   function selectProduct(event: React.MouseEvent, item: CatalogProduct) {
     if (!isTileClick(event)) return;
     if (!('category' in item)) {
-      if (item.available && placed?.id !== item.id) placeDesk(item, placedGeometry?.t ?? 0.5);
+      if (item.available && placed?.id !== item.id) placeDesk(item);
       return;
     }
     if (!floor || furniture[item.category]?.id === item.id) return;
@@ -552,6 +577,112 @@ export default function StudioConfigurator() {
     showToast('Setup reset');
   }
 
+  function renderCamera(camera: typeof view) {
+    const active = camera === view;
+    const front = camera === 'desk';
+    const cameraFrame = front ? deskFrame : null;
+    const support = active ? visibleSupport : supportingDesk;
+    const pieces = cameraFurniture[camera];
+    const deskCenterX = support
+      ? (cameraFrame?.center ?? support.geometry.left + support.geometry.width / 2)
+      : undefined;
+    const monitorContactX =
+      active &&
+      drag?.kind === 'furniture' &&
+      drag.item.category === 'monitor' &&
+      (drag.valid || drag.source === 'placed')
+        ? drag.pose.contact.x
+        : pieces.find(({ item }) => item.category === 'monitor')?.pose.contact.x;
+    return (
+      <StudioLightContext.Provider
+        key={camera}
+        value={roomSize ? studioLights(roomSize, front, wide) : null}
+      >
+        <div
+          data-studio-camera={camera}
+          inert={!active}
+          aria-hidden={!active || undefined}
+          className={`absolute inset-0 isolate ${active ? '' : 'invisible'}`}
+        >
+          <StudioBackdrop deskView={front} theme={theme} wide={wide} />
+          {active && wallSwitch && (
+            <button
+              type="button"
+              role="switch"
+              aria-label="Night lighting"
+              aria-checked={theme === 'night'}
+              data-room-control=""
+              onClick={toggleLighting}
+              style={wallSwitch}
+              className="absolute cursor-pointer rounded-sm bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-ink"
+            />
+          )}
+          {placedDesk && placedGeometry && (
+            <PlacedDeskPiece
+              name={placedDesk.name}
+              image={placedDeskImage(placedDesk.art, front)}
+              geometry={
+                cameraFrame
+                  ? frontDeskGeometry(placedDesk.art.front, cameraFrame, placedGeometry.t)
+                  : placedGeometry
+              }
+              hidden={active && (deskDrag?.source === 'placed' || (front && deskDrag?.valid))}
+              onGrab={front ? undefined : (event) => beginDrag(event, placedDesk, 'placed')}
+              onKeyDown={moveWithKeyboard}
+              onRemove={removePlaced}
+            />
+          )}
+          {active && deskPreview && previewGeometry && (
+            <PlacedDeskPiece
+              name={deskPreview.desk.name}
+              image={placedDeskImage(deskPreview.desk.art, front)}
+              geometry={
+                cameraFrame
+                  ? frontDeskGeometry(deskPreview.desk.art.front, cameraFrame, previewGeometry.t)
+                  : previewGeometry
+              }
+              preview={deskPreview.valid ? 'valid' : 'invalid'}
+              scalePhase={roomScale}
+            />
+          )}
+          {pieces.map(({ item, pose }) => (
+            <PlacedFurniture
+              key={item.category}
+              item={item}
+              pose={pose}
+              deskView={front}
+              flipped={facesAway(item.category, pose.contact.x, deskCenterX, monitorContactX)}
+              hidden={
+                active &&
+                drag?.kind === 'furniture' &&
+                drag.item.category === item.category &&
+                (drag.source === 'placed' || drag.valid)
+              }
+              onGrab={(event, piece) => beginFurnitureDrag(event, piece, 'placed')}
+              onKeyDown={moveFurnitureWithKeyboard}
+              onRemove={removeFurniture}
+            />
+          ))}
+          {active && roomPreview?.kind === 'furniture' && (
+            <PlacedFurniture
+              item={roomPreview.item}
+              pose={roomPreview.pose}
+              deskView={front}
+              preview={roomPreview.valid ? 'valid' : 'invalid'}
+              scalePhase={roomScale}
+              flipped={facesAway(
+                roomPreview.item.category,
+                roomPreview.pose.contact.x,
+                deskCenterX,
+                monitorContactX,
+              )}
+            />
+          )}
+        </div>
+      </StudioLightContext.Provider>
+    );
+  }
+
   return (
     <div
       ref={studioRef}
@@ -640,94 +771,21 @@ export default function StudioConfigurator() {
         <div
           ref={roomRef}
           data-studio-view={view}
-          style={roomSize && studioLightStyle(roomSize, deskView, wide)}
           className="absolute inset-x-0 top-0 h-[44svh] min-h-(--studio-room-min-height) overflow-hidden lg:inset-0 lg:h-auto lg:min-h-0"
         >
-          <StudioBackdrop deskView={deskView} theme={theme} wide={wide} />
-          {wallSwitch && (
-            <button
-              type="button"
-              role="switch"
-              aria-label="Night lighting"
-              aria-checked={theme === 'night'}
-              data-room-control=""
-              onClick={toggleLighting}
-              style={wallSwitch}
-              className="absolute cursor-pointer rounded-sm bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-ink"
-            />
-          )}
           <span id="studio-desk-keys" className="sr-only">
             {deskView
               ? 'Use Room View to move the desk along the wall.'
               : 'Drag along the wall or use the left and right arrow keys.'}{' '}
             Press Delete to remove the desk.
           </span>
-          {placedDesk && placedGeometry && (
-            <PlacedDeskPiece
-              name={placedDesk.name}
-              image={placedDeskImage(placedDesk.art, deskView)}
-              geometry={
-                frame
-                  ? frontDeskGeometry(placedDesk.art.front, frame, placedGeometry.t)
-                  : placedGeometry
-              }
-              hidden={deskDrag?.source === 'placed' || (deskView && deskDrag?.valid)}
-              onGrab={deskView ? undefined : (event) => beginDrag(event, placedDesk, 'placed')}
-              onKeyDown={moveWithKeyboard}
-              onRemove={removePlaced}
-            />
-          )}
-          {deskPreview && previewGeometry && (
-            <PlacedDeskPiece
-              name={deskPreview.desk.name}
-              image={placedDeskImage(deskPreview.desk.art, deskView)}
-              geometry={
-                frame
-                  ? frontDeskGeometry(deskPreview.desk.art.front, frame, previewGeometry.t)
-                  : previewGeometry
-              }
-              preview={deskPreview.valid ? 'valid' : 'invalid'}
-              scalePhase={roomScale}
-            />
-          )}
           <span id="studio-furniture-keys" className="sr-only">
             Drag or use the arrow keys to move. Hold Shift for a larger step. Press Delete to
             remove.
             {deskView &&
               ' In Desk View the backrest moves left and right; change chair depth in Room View.'}
           </span>
-          {visibleFurniture.map(({ item, pose }) => (
-            <PlacedFurniture
-              key={item.id}
-              item={item}
-              pose={pose}
-              deskView={deskView}
-              flipped={facesAway(item.category, pose.contact.x, deskCenterX, monitorContactX)}
-              hidden={
-                drag?.kind === 'furniture' &&
-                drag.item.category === item.category &&
-                (drag.source === 'placed' || drag.valid)
-              }
-              onGrab={(event, piece) => beginFurnitureDrag(event, piece, 'placed')}
-              onKeyDown={moveFurnitureWithKeyboard}
-              onRemove={removeFurniture}
-            />
-          ))}
-          {roomPreview?.kind === 'furniture' && (
-            <PlacedFurniture
-              item={roomPreview.item}
-              pose={roomPreview.pose}
-              deskView={deskView}
-              preview={roomPreview.valid ? 'valid' : 'invalid'}
-              scalePhase={roomScale}
-              flipped={facesAway(
-                roomPreview.item.category,
-                roomPreview.pose.contact.x,
-                deskCenterX,
-                monitorContactX,
-              )}
-            />
-          )}
+          {(['room', 'desk'] as const).map(renderCamera)}
         </div>
 
         <div className="h-[44svh] min-h-(--studio-room-min-height) shrink-0 lg:hidden" />

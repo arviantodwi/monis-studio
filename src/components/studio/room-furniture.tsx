@@ -57,11 +57,12 @@ export function PlacedFurniture({
         fill
         loading="eager"
         draggable={false}
-        className="object-contain drop-shadow-[0_2px_2px_rgba(45,28,12,0.18)] group-focus-within:drop-shadow-[0_0_2px_var(--studio-accent)]"
+        className="object-contain"
         cutout={{
           category: item.category,
           // Mirroring around an off-center foot also moves the visible left edge.
           left: flipped ? 2 * pose.contact.x - pose.left - pose.width : pose.left,
+          width: pose.width,
           flipped,
         }}
       />

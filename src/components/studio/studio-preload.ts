@@ -25,6 +25,8 @@ async function decodeImage(source: StudioImage) {
   if (image.srcset) {
     image.src = image.currentSrc;
     image.srcset = '';
+    // Canvas consumers need the pinned request itself to be drawable.
+    await image.decode();
   }
   return image;
 }
@@ -57,7 +59,7 @@ let cache = newCache('');
 let lastReady: Extract<StudioProgress, { status: 'ready' }> | undefined;
 
 function viewportKey() {
-  return `${window.innerWidth}@${window.devicePixelRatio}`;
+  return `${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio}`;
 }
 
 function request(resource: Resource, batch: typeof cache) {
@@ -67,7 +69,10 @@ function request(resource: Resource, batch: typeof cache) {
   const task = resource
     .load()
     .then((result) => {
-      batch.decoded.set(resource.key, result);
+      // Across a resize the browser can select the same candidate. Preserve
+      // its identity so a valid Night canvas does not need repainting.
+      const previous = lastReady?.images.get(resource.key);
+      batch.decoded.set(resource.key, previous && previous.src === result?.src ? previous : result);
     })
     .finally(() => {
       batch.pending.delete(resource.key);

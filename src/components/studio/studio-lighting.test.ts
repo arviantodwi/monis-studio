@@ -2,8 +2,6 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vite-plus/test';
 import type { RoomSize, Theme } from './desk-placement';
-import { furnitureCatalog } from './furniture-placement';
-import { PlacedFurniture } from './room-furniture';
 import StudioConfigurator from './studio-configurator';
 import { emptySetup, restoreSetup, serializeSetup, type StudioSetup } from './studio-setup';
 import { useStudioSetup } from './studio-setup-provider';
@@ -41,14 +39,16 @@ function renderStudio(room: RoomSize, setup: StudioSetup, view: 'room' | 'desk',
 }
 
 function placedStyles(html: string) {
-  // The four placed cutouts have positioned wrappers; the desk also shears about its rear feet.
+  // The four placed cutouts stay mounted for each camera, including its desk transform.
   const bounds = [
     ...html.matchAll(/<div\b[^>]*style="(left:[^"]*;width:[^"]*;height:[^"]*)"/g),
   ].map((match) => match[1]);
-  const shear = html.match(/style="(transform:matrix\([^"]+\))"/)?.[1];
-  expect(bounds).toHaveLength(4);
-  expect(shear).toBeDefined();
-  return { bounds, shear };
+  const shears = [...html.matchAll(/style="(transform:matrix\([^"]+\))"/g)].map(
+    (match) => match[1],
+  );
+  expect(bounds).toHaveLength(8);
+  expect(shears).toHaveLength(2);
+  return { bounds, shears };
 }
 
 it.each(['room', 'desk'] as const)(
@@ -107,32 +107,6 @@ it('keeps the wall light switch on the visible part of the plate in Room View', 
   expect(renderStudio({ width: 1376, height: 768 }, emptySetup, 'desk', 'day')).not.toMatch(
     switchButton,
   );
-});
-
-it('keeps the amber end of the shade on the room’s right when the lamp mirrors about its foot', () => {
-  const lamp = furnitureCatalog.find((item) => item.category === 'lamp')!;
-  const pose = {
-    left: 100,
-    top: 20,
-    width: 90,
-    height: 130,
-    contact: { x: 170, y: 145 },
-    position: { x: 0.5, y: 0.5 },
-  };
-  for (const flipped of [false, true]) {
-    const html = renderToStaticMarkup(
-      createElement(PlacedFurniture, {
-        item: lamp,
-        pose,
-        flipped,
-        deskView: false,
-      }),
-    );
-    const shade = html.match(/<span\b[^>]*data-cutout-shade="lamp"[^>]*>/)?.[0];
-    // The right edge at x=190 reflects to x=150 around the contact at x=170.
-    expect(shade).toContain(`--studio-cutout-left:${flipped ? 150 : 100}px`);
-    expect(shade).toContain(`--studio-light-direction:to ${flipped ? 'left' : 'right'}`);
-  }
 });
 
 it('keeps the four editorial subtitles with a product selected in every category', () => {

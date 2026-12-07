@@ -105,6 +105,12 @@ function checkLampTravel({ surface, corners }: Camera, other: Camera) {
 
 const layouts = [
   {
+    label: '1024 × 768',
+    room: { width: 984, height: 660 },
+    stage: { left: 16, top: 110, width: 648, height: 550 },
+    wide: true,
+  },
+  {
     label: 'desktop',
     room: { width: 1352, height: 760 },
     stage: { left: 16, top: 108, width: 1016, height: 652 },
@@ -117,6 +123,33 @@ const layouts = [
     wide: false,
   },
 ];
+
+it('keeps the same lamp-to-monitor height ratio as Desk View, including at 1024px', () => {
+  const monitor = furnitureCatalog.find((item) => item.category === 'monitor')!;
+  for (const { room, stage, wide } of layouts) {
+    const floor = createRoomFloor(room, wide);
+    const frame = deskViewFrame(stage);
+    for (const art of Object.values(deskCutouts)) {
+      const wall = createWallPlacement(art, room, wide)!;
+      for (const t of [0, 0.5, 1]) {
+        const desk = { art, geometry: wall.geometry(t) };
+        const [roomLamp, roomMonitor] = [lamp, monitor].map((item) => {
+          const surface = roomTabletopSurface(item, floor, desk);
+          return surface.at(surface.defaultPosition);
+        });
+        const [frontLamp, frontMonitor] = [lamp, monitor].map((item) => {
+          const surface = deskViewSurface(item, floor, desk, frame)!;
+          return surface.at(surface.defaultPosition)!;
+        });
+        expect(frontLamp.width).toBeCloseTo(0.19 * frame.width);
+        expect(roomLamp.height / roomMonitor.height).toBeCloseTo(
+          frontLamp.height / frontMonitor.height,
+          3,
+        );
+      }
+    }
+  }
+});
 
 for (const { label, room, stage, wide } of layouts) {
   for (const [model, art] of Object.entries(deskCutouts)) {

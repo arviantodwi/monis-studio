@@ -2,7 +2,7 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: 4301442 + local checkout reset changes @ 2026-12-08 -->
+<!-- verified against: 7095d27 + local Studio rendering, catalog and lamp calibration changes @ 2026-12-08 -->
 
 ## Stack
 
@@ -47,9 +47,9 @@ A hidden "Monitor" measure reserves the widest word's width, so the buttons belo
 
 `src/components/studio/studio-images.ts` supplies the same image paths and responsive sizes to the loader and the scene. `studio-preload.ts` uses Next's `getImageProps` to let the browser select each variant, including the different sizes of catalog and placed furniture. A failed image keeps the workspace hidden; **Retry** loads the missing images, while a failed font needs a page reload.
 
-The workspace displays the exact optimized URLs the loader decoded. Switching cameras changes the backdrop, furniture artwork and geometry together, including immediately after a drag. Drag previews use the same prepared images as placed pieces; the lamp shares one image between views.
+Room View and Desk View keep their backdrops, original cutouts and shaded furniture mounted together. Switching cameras reveals the prepared scene, including immediately after a drag; the hidden camera cannot receive clicks or keyboard focus. Drag previews use the same decoded sources as placed pieces, and both cameras share the lamp's original image.
 
-After a change in viewport width or pixel density, the last complete set stays visible while the loader prepares the new sizes in the background. The whole set updates once it has decoded. If the connection drops, the current artwork stays usable and the loader retries the missing resources on reconnect.
+After a viewport resize or pixel-density change, the last complete set stays visible while the loader prepares the new sizes in the background. The whole set updates once the selected URLs have decoded; unchanged URLs retain their decoded images. If the connection drops, the current artwork stays usable and the loader retries the missing resources on reconnect.
 
 Returning from the cart reuses the last complete set. Leaving stops new requests from being scheduled. The workspace loading boundary is scoped to `src/app/studio/(workspace)/`: opening `/studio/cart` directly or visiting on a screen below 1024px does not start the scene loader.
 
@@ -59,19 +59,21 @@ The workspace and cart share the rounded topbar and Day/Night logo. In the works
 
 Desk, Chair, Monitor and Lighting share the same photo hover treatment, selected outline and weekly price styling. Each category icon stays at its header’s top-left inset when the accordion opens or its subtitle wraps. All four icons match the title color: near-black in Day and white in Night.
 
-Hovering or keyboard-focusing an available tile changes its category subtitle to “Click or drag item to place it on the room” without moving the tiles. Before a desk is placed, hovering the Monitor or Lighting header or its disabled items shows “Place desk on the room first to use these items”; focusing the header with the keyboard also shows it. The editorial subtitle returns on leave or blur.
+Collapsed headers contain only their title and normal subtitle. In an open category, hovering or keyboard-focusing an available tile changes its subtitle to “Click or drag item to place it on the room” without moving the tiles. Before a desk is placed, “Place desk on the room first to use these items” appears only while hovering a Monitor or Lighting product tile. The header, chevron and gaps keep the normal subtitle.
 
 Each header uses the same 10px chevron as the **Items** disclosure, which lists the selected products.
 
 In Room View, clicking or tapping the light switch on the right wall toggles Day/Night. Its transparent button follows the visible switch plate as the photo crops, shows a pointer on hover, and supports Enter and Space when focused. Furniture and catalog controls in front of it keep their usual interactions.
 
-At night, placed pieces and room-object previews pick up cool window light on the left and amber light on the right. The shade follows the photograph through cropping and stays on the same side of the room when furniture mirrors. Each piece uses its decoded cutout as the shade mask; the monitor gets a lighter tint and catalog photos keep their daylight appearance.
+At night, placed pieces and object previews pick up cool window light on the left and amber light on the right. Each camera retains the finished Night artwork, including the monitor's lighter tint. A change to the projected light, orientation or model updates the canvas before paint.
 
-In either view, click an available product or drag it from its image or label. Within the catalog rail, including the gaps between sections, the white product photo follows the pointer and leaves an unlabeled, striped slot with a dashed border.
+The workspace controls one fade between the original and Night artwork. A replacement desk, chair or drag preview picks up the current lighting immediately, even mid-fade. In full Night the daylight cutout is invisible; catalog photos keep their daylight appearance.
 
-Crossing into the workspace shrinks the card around its grip at the rail edge while the current view’s cutout grows over 90 ms. Desks grow from their center on the wall; chairs, monitors and lamps grow from their contact point on the floor or tabletop. Crossing back reverses the scales, even partway through a transition. With reduced motion, the previews switch immediately.
+In either view, click an available product or drag it from its image or label. The white product photo follows the pointer inside the rail, between sections, and in the gutters above and to the right of the rail. It leaves an unlabeled, striped slot with a dashed border.
 
-Releasing on the exposed workspace saves the previewed placement. Releasing in the rail removes the floating card immediately and zooms the original photo from zero to full size in its own slot over 160 ms, even if the rail has scrolled. With reduced motion the photo returns immediately. Escape, pointer cancellation, and releasing over controls or outside the workspace also restore the photo without changing the setup.
+Only exposed workspace to the left of the rail or directly below it reveals the object preview. The card shrinks around its grip at the crossed edge while the current view’s cutout grows over 90 ms. Desks grow from their center on the wall; chairs, monitors and lamps grow from their contact point on the floor or tabletop. Crossing back reverses the scales, even partway through a transition. With reduced motion, the previews switch immediately.
+
+Releasing on the exposed workspace saves the previewed placement. Releasing in the rail, its gutters, over the cart or controls, or outside the room returns the photo to its slot without changing the setup. The floating card disappears and the original photo zooms from zero to full size over 160 ms, even after scrolling. Reduced motion, Escape and pointer cancellation restore the photo immediately.
 
 ## Studio desk placement
 
@@ -87,7 +89,7 @@ Saved chair coordinates still use the 1352 × 760 Day guide. Its width matches t
 
 Once a desk is in the room, only the pointer’s horizontal position moves it. The pointer can travel above the wall, across controls, or outside the room; releasing keeps the previewed position. Escape and pointer cancellation restore the previous position, and lifting a second finger does not end the drag.
 
-Selecting another catalog model keeps the current midpoint between the rear feet, clamped only if the replacement would cross a wall stop. Selecting the first desk starts it at the center; dragging a catalog desk into Room View explicitly chooses a position. The studio saves `{ id, t }`, where `t` is that midpoint along the wall; older `x`-based saves are converted and saved depth is ignored.
+Selecting another catalog model keeps the current midpoint between the rear feet, clamped only if the replacement would cross a wall stop. The first desk starts at the center, or just far enough left to clear the catalog. Dragging a catalog desk into Room View explicitly chooses its position. The studio saves `{ id, t }`, where `t` is that midpoint along the wall; older `x`-based saves are converted and saved depth is ignored.
 
 All desk cutouts and furniture assets are trimmed edge-to-edge: the drawn object touches all four canvas edges, so there is no transparent bleed and `art.width` is the visible desk width. Remeasure the calibration points after replacing an asset.
 
@@ -99,7 +101,11 @@ All desk cutouts and furniture assets are trimmed edge-to-edge: the drawn object
 - **Facing and layering:** The lamp always draws in front of the monitor. The lamp artwork reaches left, so it mirrors (`scaleX(-1)`) when it stands left of the monitor; the chair artwork faces right, so it mirrors when it stands right of the desk’s midpoint. Both previews mirror live during a drag. How far right the chair can rest is limited by the visible floor strip in front of the desk.
 - Drag a placed item or use the arrow keys (Shift for larger steps). Escape cancels a drag; Delete or the close button on a placed item removes it. Reset in the studio header’s three-dot menu clears the full setup.
 
-**Scale:** Room View compares the average on-screen width of the available desks with their average catalog width: Oak’s 120–160 cm midpoint and Chalk’s 140 cm both give 140 cm. The chairs use a 72 cm caster span at mid-wall scale and grow up to 18% toward the foreground; the curved monitor uses an 80 cm width at the desk’s wall position. These are visualization dimensions. Short landscape layouts reserve enough space above the tabletop to show the full screen.
+**Scale:** On supported desktops, Room View sizes the desks against the full cover-fitted photograph before cropping. At 1024 × 768 a centered desk is about 367 px wide on the 1,183 px photo, the same proportion as on a wider screen. Very shallow crops cap the scale to keep the feet and the full monitor visible.
+
+Oak’s 120–160 cm midpoint and Chalk’s 140 cm both give a 140 cm reference width. Chairs use a 72 cm caster span at mid-wall scale and grow up to 18% toward the foreground.
+
+The monitor and lamp use the scale at the desk's wall position, with calibrated widths of 80 cm and 33.4 cm respectively. The lamp stands about three-quarters as tall as the monitor in both cameras, including at 1024 × 768. These are visualization dimensions.
 
 The existing desk save can also hold `furniture`, with one `{ id, x, y }` per category. Chair coordinates are relative to the room photo; monitor and lamp coordinates are relative to the usable tabletop. The cutouts live in `public/studio/furniture/`; tabletop corners and the desk’s floor footprint are in `desk-placement.ts`, and the accessory scales and base measurements are in `furniture-placement.ts`.
 
@@ -107,7 +113,7 @@ The existing desk save can also hold `furniture`, with one `{ id, x, y }` per ca
 
 Desk View looks straight at the same setup. Its camera frames the front of the Oak (`g84GZT`) or Chalk (`cpz6A`) desk below the lighting controls, clear of the catalog. The wall is a perspective-corrected crop of the Day or Night room photo: sunlight, blue reflections and the warm night light are photographic, and neither the floor nor the desk feet are in shot.
 
-- **Desk:** Choose or drop a model into the workspace to keep the current wall position (center for the first desk). Move it along the wall in Room View. Deleting it from either view also removes its monitor and lamp, leaving the chair.
+- **Desk:** Choose or drop a model into the workspace to keep the current wall position, or use the rail-clear default for the first desk. Move it along the wall in Room View. Deleting it from either view also removes its monitor and lamp, leaving the chair.
 - **Tabletop:** The front monitor (`sxbXR`) and the existing lamp share their Room View save. The monitor maps through the four photographed tabletop corners. For the lamp, `tabletop-plane.ts` matches the four stops of its rounded base and the physical center across both views, so an edge or corner placement stays on the same edge or corner after switching views. The lamp mirrors around its base to face the monitor.
 - **Chair:** A selected chair appears in the foreground even when parked across the room or when it is the only item. The back-facing mesh (`RMZWy`) and upholstered (`tMvdt`) cutouts show the upper 55% of the measured backrest (429 of 780 and 416 of 755 source pixels). Their scale comes from the original 72 cm caster span. The chair keeps its side of the desk and mirrors on the right; entering or leaving the view does not change its saved floor spot.
 - **Chair travel:** Dragging or nudging the backrest maps the visible left and right stops to the photographed front corners of the Room View desk. The chair keeps its floor depth where it fits; a blocked corner stops at the nearest horizontal position with caster clearance. A chair parked beyond the desk still appears in frame, and switching views alone does not move it.
