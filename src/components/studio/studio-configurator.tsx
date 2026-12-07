@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { MoreVerticalIcon, MoonIcon, SunIcon } from '@/components/icons';
 import {
@@ -28,14 +27,14 @@ import {
   type SupportingDesk,
 } from './furniture-placement';
 import { deskViewFrame, deskViewSurface, frontDeskGeometry } from './desk-view-placement';
-import { PreparedStudioImage } from './prepared-studio-image';
 import { PlacedFurniture } from './room-furniture';
 import { StudioCartPreview } from './studio-cart-preview';
 import { StudioCatalog, type CatalogProduct } from './studio-catalog';
-import { placedDeskImage, studioLogo } from './studio-images';
+import { placedDeskImage } from './studio-images';
 import { PlacedDeskPiece, StudioBackdrop, studioLightStyle } from './studio-scene';
 import { emptySetup, removeSetupItem, type CartCategory } from './studio-setup';
 import { useStudioSetup } from './studio-setup-provider';
+import { StudioTopbar } from './studio-topbar';
 import { useStudioViewport } from './use-studio-viewport';
 
 type DragSubject =
@@ -559,120 +558,82 @@ export default function StudioConfigurator() {
       data-theme={theme}
       className="studio-theme studio-reveal flex min-h-svh flex-col gap-3 bg-studio-page p-3 text-studio-ink transition-colors duration-500 sm:p-4 lg:h-svh lg:overflow-hidden lg:p-5"
     >
-      <header className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[24px] bg-studio-bar py-2.5 pr-3 pl-4 transition-colors duration-500 md:h-14 md:flex-nowrap md:py-0 md:pr-4">
-        <div className="flex min-w-0 flex-1 items-center gap-3 pl-1">
-          <Link href="/" aria-label="monis Studio home" className="shrink-0">
-            <PreparedStudioImage
-              {...studioLogo(theme)}
-              width={151}
-              height={33}
-              alt="monis Studio"
-              loading="eager"
-              className="h-[26px] w-auto sm:h-[28px] lg:h-[33px]"
-            />
-          </Link>
-        </div>
-
-        <div className="hidden shrink-0 items-center gap-1.5 md:flex">
-          <button
-            type="button"
-            onClick={() => chooseView('room')}
-            aria-pressed={view === 'room'}
-            className={`h-[38px] rounded-2xl px-[18px] text-[15px] transition-colors ${
-              view === 'room'
-                ? 'bg-studio-choice font-semibold text-studio-choice-ink'
-                : 'text-studio-soft hover:text-studio-ink'
-            }`}
-          >
-            Room View
-          </button>
-          <button
-            type="button"
-            onClick={() => chooseView('desk')}
-            aria-pressed={view === 'desk'}
-            className={`h-10 rounded-[20px] px-[18px] text-[15px] transition-colors ${
-              view === 'desk'
-                ? 'bg-studio-choice font-semibold text-studio-choice-ink'
-                : 'text-studio-soft hover:text-studio-ink'
-            }`}
-          >
-            Desk View
-          </button>
-        </div>
-
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-2 pl-1">
-          <div className="relative">
+      <StudioTopbar
+        theme={theme}
+        logoHref="/"
+        center={
+          <>
             <button
               type="button"
-              onClick={() => setMoreOpen((open) => !open)}
-              aria-expanded={moreOpen}
-              aria-controls="studio-options"
-              aria-label="More options"
-              className="flex h-[38px] w-10 items-center justify-center rounded-2xl bg-studio-control text-studio-control-ink transition-colors hover:bg-studio-ink/10 focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:ring-offset-2 focus-visible:outline-none"
+              onClick={() => chooseView('room')}
+              aria-pressed={view === 'room'}
+              className={`h-[38px] rounded-2xl px-[18px] text-[15px] transition-colors ${
+                view === 'room'
+                  ? 'bg-studio-choice font-semibold text-studio-choice-ink'
+                  : 'text-studio-soft hover:text-studio-ink'
+              }`}
             >
-              <MoreVerticalIcon className="size-5" />
+              Room View
             </button>
+            <button
+              type="button"
+              onClick={() => chooseView('desk')}
+              aria-pressed={view === 'desk'}
+              className={`h-[38px] rounded-2xl px-[18px] text-[15px] transition-colors md:h-10 md:rounded-[20px] ${
+                view === 'desk'
+                  ? 'bg-studio-choice font-semibold text-studio-choice-ink'
+                  : 'text-studio-soft hover:text-studio-ink'
+              }`}
+            >
+              Desk View
+            </button>
+          </>
+        }
+      >
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setMoreOpen((open) => !open)}
+            aria-expanded={moreOpen}
+            aria-controls="studio-options"
+            aria-label="More options"
+            className="flex h-[38px] w-10 items-center justify-center rounded-2xl bg-studio-control text-studio-control-ink transition-colors hover:bg-studio-ink/10 focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            <MoreVerticalIcon className="size-5" />
+          </button>
 
-            {moreOpen ? (
-              <>
+          {moreOpen ? (
+            <>
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label="Close options"
+                className="fixed inset-0 z-40 cursor-default"
+                onClick={() => setMoreOpen(false)}
+              />
+              <div
+                id="studio-options"
+                className="absolute top-[calc(100%+8px)] right-0 z-50 w-52 rounded-2xl border border-studio-border bg-studio-bar p-1.5 shadow-xl"
+              >
                 <button
                   type="button"
-                  tabIndex={-1}
-                  aria-label="Close options"
-                  className="fixed inset-0 z-40 cursor-default"
-                  onClick={() => setMoreOpen(false)}
-                />
-                <div
-                  id="studio-options"
-                  className="absolute top-[calc(100%+8px)] right-0 z-50 w-52 rounded-2xl border border-studio-border bg-studio-bar p-1.5 shadow-xl"
+                  onClick={resetSetup}
+                  className="w-full rounded-xl px-3 py-2 text-left text-sm text-studio-ink transition-colors hover:bg-studio-ink/5"
                 >
-                  <button
-                    type="button"
-                    onClick={resetSetup}
-                    className="w-full rounded-xl px-3 py-2 text-left text-sm text-studio-ink transition-colors hover:bg-studio-ink/5"
-                  >
-                    Reset setup
-                  </button>
-                  <button
-                    type="button"
-                    onClick={toggleLighting}
-                    className="w-full rounded-xl px-3 py-2 text-left text-sm text-studio-ink transition-colors hover:bg-studio-ink/5"
-                  >
-                    Switch to {theme === 'day' ? 'night' : 'day'}
-                  </button>
-                </div>
-              </>
-            ) : null}
-          </div>
+                  Reset setup
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleLighting}
+                  className="w-full rounded-xl px-3 py-2 text-left text-sm text-studio-ink transition-colors hover:bg-studio-ink/5"
+                >
+                  Switch to {theme === 'day' ? 'night' : 'day'}
+                </button>
+              </div>
+            </>
+          ) : null}
         </div>
-
-        <div className="flex w-full justify-center gap-1.5 pb-0.5 md:hidden">
-          <button
-            type="button"
-            onClick={() => chooseView('room')}
-            aria-pressed={view === 'room'}
-            className={`h-[38px] rounded-2xl px-[18px] text-[15px] transition-colors ${
-              view === 'room'
-                ? 'bg-studio-choice font-semibold text-studio-choice-ink'
-                : 'text-studio-soft hover:text-studio-ink'
-            }`}
-          >
-            Room View
-          </button>
-          <button
-            type="button"
-            onClick={() => chooseView('desk')}
-            aria-pressed={view === 'desk'}
-            className={`h-[38px] rounded-2xl px-[18px] text-[15px] transition-colors ${
-              view === 'desk'
-                ? 'bg-studio-choice font-semibold text-studio-choice-ink'
-                : 'text-studio-soft hover:text-studio-ink'
-            }`}
-          >
-            Desk View
-          </button>
-        </div>
-      </header>
+      </StudioTopbar>
 
       <main className="relative flex flex-1 flex-col overflow-hidden rounded-[24px] bg-studio-main transition-colors duration-500 lg:grid lg:min-h-0 lg:grid-cols-[184px_minmax(0,1fr)_288px] lg:grid-rows-[minmax(0,1fr)_auto] lg:items-stretch lg:gap-x-4 lg:gap-y-2 lg:p-4">
         <h1 className="sr-only">monis Studio workspace configurator</h1>

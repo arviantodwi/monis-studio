@@ -268,6 +268,25 @@ body {
       opacity: 1;
     }
   }
+
+  .studio-delivery-truck {
+    animation: studio-delivery-drive 3.6s linear -1.8s infinite;
+  }
+
+  @keyframes studio-delivery-drive {
+    0% {
+      transform: translateX(-100%);
+      opacity: 0;
+    }
+    15%,
+    85% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+  }
 }
 
 .studio-shade {

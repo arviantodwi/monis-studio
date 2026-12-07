@@ -2,7 +2,7 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: 595ca01 + local catalog, placement and night lighting changes @ 2026-12-08 -->
+<!-- verified against: e7a1d93 + local shared topbar and delivery confirmation @ 2026-12-08 -->
 
 ## Stack
 
@@ -54,6 +54,8 @@ After a change in viewport width or pixel density, the last complete set stays v
 Returning from the cart reuses the last complete set. Leaving stops new requests from being scheduled. The workspace loading boundary is scoped to `src/app/studio/(workspace)/`: opening `/studio/cart` directly or visiting on a screen below 1024px does not start the scene loader.
 
 ## Studio controls
+
+The workspace and cart share the rounded topbar and Day/Night logo. In the workspace, **Room View** and **Desk View** sit in the center and the three-dot menu stays on the right. In the cart, including the delivery confirmation, the only action beside the logo is **Back to studio →** on the right.
 
 Desk, Chair, Monitor and Lighting share the same photo hover treatment, selected outline and weekly price styling. Each category icon stays at its header’s top-left inset when the accordion opens or its subtitle wraps. All four icons match the title color: near-black in Day and white in Night.
 
@@ -119,7 +121,11 @@ The **Rent cost** card stays 16px inside the bottom-right of the workspace. Expa
 
 **Checkout setup** opens `/studio/cart`, which lists every placed item and offers Weekly and Monthly pricing. The month is defined as four weeks. All rates are in USD and include VAT; `desk-catalog.ts` and `furniture-placement.ts` store the weekly prices in cents.
 
-The studio and cart share the existing saved workspace. Removing a cart item also removes it from the workspace; removing a desk with a monitor or lamp asks for confirmation before removing those tabletop items as well. **Edit setup** returns to the studio. The dedicated cart has a checkout review for the chosen items, rental period, and amount; order placement and payments are not connected.
+The studio and cart share the existing saved workspace. Removing a cart item also removes it from the workspace; removing a desk with a monitor or lamp asks for confirmation before removing those tabletop items as well. **Edit setup** returns to the studio.
+
+**Confirm and pay** replaces the cart with **Your delivery is on the way** and confirms the selected rental period. A truck drives along a dashed road; with reduced motion it stays still. **Design new workspace** opens `/studio` with the saved setup intact.
+
+The delivery screen is a preview: no payment, order or shipment is created. Reopening the cart shows the editable items again.
 
 ## Tooling (Vite+ / vp)
 
