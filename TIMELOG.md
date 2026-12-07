@@ -2,7 +2,7 @@
 
 Every agent run logs its time here after it completes, adding to the running total. Times are hours and minutes only, in `Xh Ym` format.
 
-**Total time on this project: 6h 45m**
+**Total time on this project: 7h 30m**
 
 | Date       | Added  | Total  | Notes                                                                                                                                                                                                      |
 | ---------- | ------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -27,3 +27,8 @@ Every agent run logs its time here after it completes, adding to the running tot
 | 2026-12-07 | 0h 25m | 6h 15m | Built Desk View with shared placements and 55% chair backrests. Disabled dragging the Day and Night backgrounds in both views and added regression coverage.                                               |
 | 2026-12-07 | 0h 20m | 6h 35m | Matched lamp travel to its rounded base on both tabletops. Verified edge and corner drops, mirrored footprints, keyboard stops, and placement across views.                                                |
 | 2026-12-07 | 0h 10m | 6h 45m | Added weekly item prices, the compact studio cart, and a dedicated rental checkout review. Matched cart and workspace state and simplified studio controls.                                                |
+| 2026-12-07 | 0h 25m | 7h 10m | Animated the home hero product name: masked lift with overshoot and one baseline-settled bounce through Chair, Desk, Monitor, and Lamp; docs updated and checks green.                                     |
+| 2026-12-07 | 0h 5m  | 7h 15m | Fixed missing words in the home hero loop and kept the headline on a shared baseline. Verified the full cycle and responsive fit in Chrome.                                                                |
+| 2026-12-07 | 0h 5m  | 7h 20m | Pointed the home navigation and legacy catalog links to monis.rent in new tabs and added the Studio shopping bag icon to Cart.                                                                             |
+| 2026-12-07 | 0h 5m  | 7h 25m | Added the non-scrolling small-screen notice to the root layout and scaled the Home composition from its 1024px proportions. Checked all route responses and compiled styles.                               |
+| 2026-12-07 | 0h 5m  | 7h 30m | Reserved at least 64px between the Studio CTA row and the Home asterisk.                                                                                                                                   |

@@ -2,7 +2,7 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: ea80d5e + local studio cart changes @ 2026-12-07 -->
+<!-- verified against: 41d62ba + local viewport and home page changes @ 2026-12-07 -->
 
 ## Stack
 
@@ -26,6 +26,20 @@ Single-package repo (no workspaces), `packageManager: pnpm@12.21.0` in the root 
 To restore the workspace’s bottom gradient in both Day and Night, remove `hidden` from `.studio-shade` in `src/components/studio/studio-scene.tsx`.
 
 In both views, dragging an empty part of the workspace cannot pick up the Day or Night photo, even during a theme transition. Catalog and placed objects have their own drag handles.
+
+## Supported viewport
+
+The site supports viewport widths of 1024 CSS pixels and up. Below 1024px, the root layout shows a Monis notice, locks scrolling, and removes route content after hydration. Widening the window restores the current route without a reload.
+
+## Home page
+
+[Catalog](https://www.monis.rent/), [Delivery](https://www.monis.rent/delivery-fee), [About](https://www.monis.rent/mission), and [Browse the legacy catalog](https://www.monis.rent/products) open in a new tab. The **Cart** button uses the Studio shopping bag icon and opens `/studio/cart`.
+
+The desktop Home layout keeps 53.9% of the width for copy and 46.1% for the photo. The 48px gutters, typography, and spacing use the 1024px composition as their base and scale with wider viewports. The asterisk above “Professionalism and attention since 2023” keeps at least 64px of clearance below the Studio CTA row, even in short windows.
+
+The headline's product name cycles Chair → Desk → Monitor → Lamp in `src/components/home/hero-headline.tsx` (client component, Web Animations API). "Signature" and "Find Your" stay put. Each swap: the old name lifts out through the mask (300 ms), the new one rises in from below, overshoots its baseline by 0.2em at 300 ms, then squash-and-stretches once (0.93 → 1.07) around the measured "Signature" baseline, settling at 620 ms. The 2.6 s hold starts after that settle.
+
+A hidden "Monitor" measure reserves the widest word's width, so the buttons below stay in place as the word changes. The headline scales to the width of the copy column to keep "Signature" and the product name on the same line. A zero-size probe marks their shared baseline and sets the squash's `--hero-baseline` transform origin. With reduced motion, the headline stays on "Chair". Screen readers get one stable sentence listing all four products.
 
 ## Studio desk placement
 

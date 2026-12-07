@@ -77,6 +77,30 @@
   --studio-icon-lighting: #111111;
 }
 
+.unsupported-viewport {
+  display: none;
+}
+
+/* Match the desktop query in desktop-viewport.tsx. */
+@media (width < 1024px) {
+  html,
+  body {
+    overflow: clip;
+    overscroll-behavior: none;
+  }
+
+  .desktop-viewport {
+    display: none;
+  }
+
+  .unsupported-viewport {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    overflow: clip;
+  }
+}
+
 .studio-theme[data-theme='night'] {
   --studio-page: #232323;
   --studio-bar: #121212;
@@ -223,6 +247,57 @@ body {
 
 .studio-toast-in {
   animation: studio-toast-in 200ms ease-out;
+}
+
+.home-page {
+  /* Scale the desktop composition from its 1024px layout. */
+  --home-unit: max(1px, calc(100vw / 1024));
+  --home-gutter: calc(48 * var(--home-unit));
+}
+
+/* Home hero: the product name rises through Chair, Desk, Monitor and Lamp.
+   .hero-measure reserves the widest word's width; .hero-probe marks the text
+   baseline shared with "Signature", used as the squash transform origin. */
+.hero-headline {
+  /* Cap the type by the space needed for "Signature Monitor" on one line. */
+  font-size: 13.8cqi;
+}
+
+.hero-pair {
+  line-height: 1.14;
+  white-space: nowrap;
+}
+
+.hero-slot {
+  position: relative;
+  display: inline-block;
+  margin-left: 0.18em;
+  vertical-align: baseline;
+}
+
+.hero-measure {
+  visibility: hidden;
+}
+
+.hero-probe {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  vertical-align: baseline;
+}
+
+.hero-mask {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(-0.25em -0.05em -0.18em 0);
+}
+
+.hero-word {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  transform-origin: left var(--hero-baseline, 0.85em);
 }
 
 @media (prefers-reduced-motion: reduce) {
