@@ -25,7 +25,7 @@ beforeAll(async () => {
   rim = [];
   // Every nontransparent base pixel is between these extrema on its row.
   // Include the far pixel edges, not just the sample at each pixel center.
-  for (let y = 550; y < lamp.height; y++) {
+  for (let y = lamp.base.top; y < lamp.height; y++) {
     const row = alpha.subarray(y * lamp.width, (y + 1) * lamp.width);
     const left = row.findIndex((opacity) => opacity > 0);
     if (left < 0) continue;

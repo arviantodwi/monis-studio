@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const source = process.argv[2];
 if (!source) {
   throw new Error(
-    'Usage: node scripts/build-deskview-assets.mjs <Pencil asset folder> [--backgrounds-only]',
+    'Usage: node scripts/build-deskview-assets.mjs <Pencil asset folder> [--backgrounds-only | --raw-furniture]',
   );
 }
 const require = createRequire(import.meta.url);
@@ -31,7 +31,9 @@ async function backrest(file, name, width, backHeight, outline) {
   await sharp(back).trim({ threshold: 0 }).png().toFile(path.join(output, name));
 }
 
-if (!process.argv.includes('--backgrounds-only')) {
+// The shipped PNGs have hand-cleaned edges and openings. Import raw furniture
+// only when explicitly replacing those masters with new Pencil source art.
+if (process.argv.includes('--raw-furniture') && !process.argv.includes('--backgrounds-only')) {
   await copyFile(path.join(source, 'image-19.png'), path.join(output, 'oak.png'));
   await copyFile(path.join(source, 'image-20.png'), path.join(output, 'chalk.png'));
   await sharp(path.join(source, '34_4_K_Gaming_Monitor_7_3f6b2ba627 (1).png'))

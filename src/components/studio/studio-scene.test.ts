@@ -6,6 +6,32 @@ import { expect, it } from 'vite-plus/test';
 import { StudioBackdrop } from './studio-scene';
 import photos from './room-photos.json';
 
+const load = createRequire(import.meta.url);
+const sharp = createRequire(load.resolve('next/package.json'))('sharp');
+
+it('lets the scene show through the lamp cable, twin casters and monitor stand', async () => {
+  // Sample inside each opening and on the adjoining cable, tread or bezel.
+  for (const [file, x, y, solidX, solidY] of [
+    ['furniture/desk-lamp.png', 372, 144, 385, 173],
+    ['furniture/mesh-chair.png', 285, 877, 274, 877],
+    ['furniture/upholstered-chair.png', 293, 841, 311, 844],
+    ['deskview/curved-monitor.png', 394, 409, 410, 416],
+  ] as const) {
+    const url = new URL(`../../../public/studio/${file}`, import.meta.url);
+    const { data, info }: { data: Buffer; info: { width: number } } = await sharp(
+      fileURLToPath(url),
+    )
+      .extractChannel('alpha')
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    for (let row = y; row < y + 4; row++) {
+      const start = row * info.width + x;
+      expect(Math.max(...data.subarray(start, start + 6)), file).toBe(0);
+    }
+    expect(data[solidY * info.width + solidX], file).toBeGreaterThan(180);
+  }
+});
+
 it('keeps both photo layers out of pointer hit testing and native image drags in either view', () => {
   for (const deskView of [false, true]) {
     for (const theme of ['day', 'night'] as const) {
@@ -22,8 +48,6 @@ it('keeps both photo layers out of pointer hit testing and native image drags in
 });
 
 it('keeps the photographed doorway, wall, floor and ottoman on the Day landmarks', async () => {
-  const load = createRequire(import.meta.url);
-  const sharp = createRequire(load.resolve('next/package.json'))('sharp');
   // Independent scanlines on the updated WebPs. Find the strongest edge on
   // each line, regardless of the change in lighting.
   const landmarks = [

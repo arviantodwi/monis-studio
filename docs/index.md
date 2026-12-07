@@ -2,7 +2,7 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: 7095d27 + local Studio rendering, catalog and lamp calibration changes @ 2026-12-08 -->
+<!-- verified against: da4dda7 + local Studio cutout cleanup @ 2026-12-08 -->
 
 ## Stack
 
@@ -91,7 +91,9 @@ Once a desk is in the room, only the pointer’s horizontal position moves it. T
 
 Selecting another catalog model keeps the current midpoint between the rear feet, clamped only if the replacement would cross a wall stop. The first desk starts at the center, or just far enough left to clear the catalog. Dragging a catalog desk into Room View explicitly chooses its position. The studio saves `{ id, t }`, where `t` is that midpoint along the wall; older `x`-based saves are converted and saved depth is ignored.
 
-All desk cutouts and furniture assets are trimmed edge-to-edge: the drawn object touches all four canvas edges, so there is no transparent bleed and `art.width` is the visible desk width. Remeasure the calibration points after replacing an asset.
+The 11 placed cutouts keep their calibrated canvas sizes in both views. Their antialiased edges are free of the white product-photo background, including the lamp cable loop, chair caster gaps and front monitor's cable opening. The lamp's placement profile follows its cleaned base rim.
+
+When retouching these PNGs in place, bump `cutoutSearch` in `src/components/studio/cutout-source.mjs` so Next’s image optimizer serves fresh variants to returning visitors. Remeasure contact points if the silhouette changes.
 
 ## Room View furniture
 
@@ -119,7 +121,7 @@ Desk View looks straight at the same setup. Its camera frames the front of the O
 - **Chair travel:** Dragging or nudging the backrest maps the visible left and right stops to the photographed front corners of the Room View desk. The chair keeps its floor depth where it fits; a blocked corner stops at the nearest horizontal position with caster clearance. A chair parked beyond the desk still appears in frame, and switching views alone does not move it.
 - **Editing:** Click a catalog tile, drag it into the workspace, or move a placed item with the arrow keys. Shift takes a larger step; Escape cancels a drag. Change chair depth in Room View.
 
-The front artwork and both 1526 × 988 wall textures ship in `public/studio/deskview/`. The updated walls retain the same perspective crop, so the front tabletop and its supported items keep their framing. The checked-in WebPs are the high-resolution artwork. To recreate backgrounds from the older 1376 × 768 Pencil fills, run `node scripts/build-deskview-assets.mjs "<folder containing the Pencil image fills>" --backgrounds-only`; this replaces the four WebPs at the current dimensions with detail from those older sources. Omitting the flag also rebuilds the front-facing furniture.
+The retouched front artwork and both 1526 × 988 wall textures ship in `public/studio/deskview/`. The walls retain the same perspective crop, so the front tabletop and its supported items keep their framing. To recreate the backgrounds from the older 1376 × 768 Pencil fills, run `node scripts/build-deskview-assets.mjs "<folder containing the Pencil image fills>" --backgrounds-only`; this replaces the four high-resolution WebPs with detail from those older sources. The script preserves the cleaned PNGs by default. Use `--raw-furniture` only to deliberately replace them with unretouched Pencil artwork.
 
 ## Rental cart
 

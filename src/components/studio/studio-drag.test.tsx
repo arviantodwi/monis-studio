@@ -491,7 +491,8 @@ it('keeps daylight out of Room View desk and chair replacements after switching 
     await select(category, name);
     const canvas = shade(category);
     const day = canvas.previousElementSibling as HTMLImageElement;
-    expect(new URL(day.src).searchParams.get('url')).toBe(path);
+    const source = new URL(new URL(day.src).searchParams.get('url')!, day.src);
+    expect(source.pathname).toBe(path);
     expect(getComputedStyle(day).opacity).toBe('0');
     // happy-dom resolves the custom property but leaves calc() unevaluated.
     expect(getComputedStyle(canvas).opacity).toMatch(/^(1|calc\(1 - 0\))$/);

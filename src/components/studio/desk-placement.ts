@@ -1,4 +1,5 @@
 import roomPhotos from './room-photos.json';
+import { cutoutSource } from './cutout-source.mjs';
 
 export type Theme = 'day' | 'night';
 export type Point = { x: number; y: number };
@@ -22,11 +23,10 @@ export type DeskCutout = DeskFace & {
 
 // Source pixels: the outer edge of the left rear pad and the right rear pad
 // where each meets the floor. Both tabletops end at the right image edge.
-// Every cutout is trimmed edge-to-edge: content touches all four canvas
-// edges, so remeasure after replacing an asset.
+// The cleaned cutouts keep the calibrated source canvases and contact points.
 export const deskCutouts = {
   oak: {
-    image: '/studio/desks/placed-oak.png',
+    image: cutoutSource('/studio/desks/placed-oak.png'),
     width: 796,
     height: 495,
     catalogWidthsCm: [120, 160],
@@ -44,7 +44,7 @@ export const deskCutouts = {
       { x: 796, y: 414 },
     ],
     front: {
-      image: '/studio/deskview/oak.png',
+      image: cutoutSource('/studio/deskview/oak.png'),
       width: 894,
       height: 505,
       tabletop: [
@@ -56,7 +56,7 @@ export const deskCutouts = {
     },
   },
   chalk: {
-    image: '/studio/desks/placed-chalk.png',
+    image: cutoutSource('/studio/desks/placed-chalk.png'),
     width: 941,
     height: 542,
     catalogWidthsCm: [140],
@@ -74,7 +74,7 @@ export const deskCutouts = {
       { x: 941, y: 467 },
     ],
     front: {
-      image: '/studio/deskview/chalk.png',
+      image: cutoutSource('/studio/deskview/chalk.png'),
       width: 1000,
       height: 564,
       tabletop: [

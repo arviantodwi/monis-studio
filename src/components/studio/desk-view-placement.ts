@@ -9,6 +9,7 @@ import {
 import {
   CHAIR_CASTER_SPAN_CM,
   chairSurface,
+  furnitureImage,
   roomTabletopSurface,
   tabletopSurface,
   type FurnitureItem,
@@ -18,6 +19,7 @@ import {
   type TabletopItem,
 } from './furniture-placement';
 import { offsetOnPlane } from './tabletop-plane';
+import { cutoutSource } from './cutout-source.mjs';
 
 type Stage = RoomSize & { left: number; top: number };
 export function deskViewFrame(stage: Stage) {
@@ -50,8 +52,8 @@ export function frontDeskGeometry(art: DeskFace, frame: DeskViewFrame, t: number
 
 export function deskViewImage(item: FurnitureItem) {
   return item.category === 'lamp'
-    ? '/studio/furniture/desk-lamp.png'
-    : `/studio/deskview/${item.id}.png`;
+    ? furnitureImage(item)
+    : cutoutSource(`/studio/deskview/${item.id}.png`);
 }
 
 const frontMonitor = {

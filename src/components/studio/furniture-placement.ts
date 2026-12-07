@@ -7,6 +7,7 @@ import {
   type RoomFloor,
 } from './desk-placement';
 import { offsetOnPlane, tabletopPlane } from './tabletop-plane';
+import { cutoutSource } from './cutout-source.mjs';
 
 // Room View calibration dimensions, not manufacturer specifications.
 export const CHAIR_CASTER_SPAN_CM = 72;
@@ -51,27 +52,33 @@ export const furnitureCatalog = [
     widthCm: 33.4,
     frontWidthOnDesk: 0.19,
     base: {
-      left: 223,
-      right: 400,
-      top: 550,
+      left: 225,
+      right: 397,
+      top: 552,
       bottom: 592,
       // Outer pixels of the rounded foot in desk-lamp.png, including its
       // antialiased rim. Reflect this profile about the base center so the
       // same contact stays supported when the lamp turns toward the monitor.
       leftRim: [
-        [264, 550],
-        [244, 553],
-        [236, 555],
-        [230, 557],
-        [227, 559],
-        [224, 562],
-        [223, 564],
-        [223, 582],
-        [224, 584],
-        [226, 586],
-        [232, 589],
-        [238, 591],
-        [242, 592],
+        [271, 552],
+        [261, 553],
+        [253, 554],
+        [247, 555],
+        [242, 556],
+        [238, 557],
+        [232, 559],
+        [228, 561],
+        [226, 563],
+        [225, 565],
+        [225, 580],
+        [227, 582],
+        [230, 584],
+        [232, 585],
+        [241, 588],
+        [245, 589],
+        [250, 590],
+        [256, 591],
+        [263, 592],
       ],
     },
   },
@@ -80,7 +87,7 @@ export const furnitureCatalog = [
 export type FurnitureItem = (typeof furnitureCatalog)[number];
 
 export function furnitureImage(item: FurnitureItem) {
-  return `/studio/furniture/${item.id}.png`;
+  return cutoutSource(`/studio/furniture/${item.id}.png`);
 }
 export type TabletopItem = Exclude<FurnitureItem, { category: 'chair' }>;
 export type FurnitureCategory = FurnitureItem['category'];
