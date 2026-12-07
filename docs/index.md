@@ -2,7 +2,7 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: 2556709 + local Studio camera image fix @ 2026-12-07 -->
+<!-- verified against: 595ca01 + local catalog, placement and night lighting changes @ 2026-12-08 -->
 
 ## Stack
 
@@ -55,23 +55,33 @@ Returning from the cart reuses the last complete set. Leaving stops new requests
 
 ## Studio controls
 
-Desk, Chair, Monitor and Lighting keep their editorial subtitles when opened or when a product is selected. Each header uses the same 10px chevron and theme colors as the **Items** disclosure. The selected product is highlighted in its category and listed in **Items**.
+Desk, Chair, Monitor and Lighting share the same photo hover treatment, selected outline and weekly price styling. Each category icon stays at its header’s top-left inset when the accordion opens or its subtitle wraps. All four icons match the title color: near-black in Day and white in Night.
+
+Hovering or keyboard-focusing an available tile changes its category subtitle to “Click or drag item to place it on the room” without moving the tiles. Before a desk is placed, hovering the Monitor or Lighting header or its disabled items shows “Place desk on the room first to use these items”; focusing the header with the keyboard also shows it. The editorial subtitle returns on leave or blur.
+
+Each header uses the same 10px chevron as the **Items** disclosure, which lists the selected products.
 
 In Room View, clicking or tapping the light switch on the right wall toggles Day/Night. Its transparent button follows the visible switch plate as the photo crops, shows a pointer on hover, and supports Enter and Space when focused. Furniture and catalog controls in front of it keep their usual interactions.
 
-In either view, drag an available product from its catalog image or label and release anywhere on the exposed workspace. The preview shows the supported position that will be saved: desks snap to the wall, chairs to clear floor, and monitors and lamps to an existing tabletop. Releasing back on the catalog, over a control, or outside the workspace cancels the catalog drag.
+At night, placed pieces and room-object previews pick up cool window light on the left and amber light on the right. The shade follows the photograph through cropping and stays on the same side of the room when furniture mirrors. Each piece uses its decoded cutout as the shade mask; the monitor gets a lighter tint and catalog photos keep their daylight appearance.
+
+In either view, click an available product or drag it from its image or label. Within the catalog rail, including the gaps between sections, the white product photo follows the pointer and leaves an unlabeled, striped slot with a dashed border.
+
+Crossing into the workspace shrinks the card around its grip at the rail edge while the current view’s cutout grows over 90 ms. Desks grow from their center on the wall; chairs, monitors and lamps grow from their contact point on the floor or tabletop. Crossing back reverses the scales, even partway through a transition. With reduced motion, the previews switch immediately.
+
+Releasing on the exposed workspace saves the previewed placement. Releasing in the rail removes the floating card immediately and zooms the original photo from zero to full size in its own slot over 160 ms, even if the rail has scrolled. With reduced motion the photo returns immediately. Escape, pointer cancellation, and releasing over controls or outside the workspace also restore the photo without changing the setup.
 
 ## Studio desk placement
 
-In Room View the desk slides along the wall to the horizontal position of the drop. Both lighting modes use the Day guide (`VYVM1`): the rear foot pads follow its red wall axis, and the floor, ottoman and step set the same chair boundaries. Toggling Day/Night changes the artwork and lighting, so item positions, sizes and saved coordinates stay fixed in both views.
+In Room View the desk slides along the wall to the horizontal position of the drop. Both themes use the wall/floor seam measured in the 2752 × 1536 room photos: the rear pads track the axis from `(1009, 1172)` to `(2194, 1353)`. The door sill, raised step and ottoman silhouette bound the chair’s floor plane. Toggling Day/Night keeps item positions, sizes and saved coordinates fixed in both views.
 
 The **outer edge of the left rear foot** stops at the guide’s left end. The left front foot and tabletop can extend past it. The **right tabletop edge** stops at the guide’s right end. If a photo crops an endpoint, that contact stops at the visible room edge instead.
 
 `src/components/studio/desk-placement.ts` records the rear pads in source-image pixels and matches their angle to the wall while keeping the legs vertical. Remeasure the pads if a cutout changes. The preview, release, keyboard movement, and restored setup use the same geometry.
 
-Room View uses the 1376 × 768 fills of Pencil nodes `T9rUmM` (Day) and `VgC5a` (Night). The generator copies Day and aligns the original Night photo to Day's doorway, wall/floor seam, step and ottoman. The aligned Night image keeps the original night lighting at the same canvas size; no photo warp runs in the browser.
+Room View and its loader both use `public/studio/room-day.webp` and `public/studio/room-night-aligned.webp`. The blue and amber lighting is part of the Night photograph. The floor outline and the switch hitbox are projected directly from native pixels through the backdrop's bottom-aligned cover fit.
 
-The 1352 × 760 Day guide still defines desk travel and saved chair coordinates. Scale it by `1376 / 1352`, center the vertical crop (about 2.75 native pixels per edge), then apply the backdrop's bottom-aligned cover fit. `src/components/studio/room-photos.json` holds the guide size, native size and asset paths.
+Saved chair coordinates still use the 1352 × 760 Day guide. Its width matches the new photos at `2752 / 1352` scale, with about 5.5 native pixels cropped from each vertical end. `src/components/studio/room-photos.json` holds the guide size, photo sizes, switch bounds and asset paths.
 
 Once a desk is in the room, only the pointer’s horizontal position moves it. The pointer can travel above the wall, across controls, or outside the room; releasing keeps the previewed position. Escape and pointer cancellation restore the previous position, and lifting a second finger does not end the drag.
 
@@ -101,11 +111,13 @@ Desk View looks straight at the same setup. Its camera frames the front of the O
 - **Chair travel:** Dragging or nudging the backrest maps the visible left and right stops to the photographed front corners of the Room View desk. The chair keeps its floor depth where it fits; a blocked corner stops at the nearest horizontal position with caster clearance. A chair parked beyond the desk still appears in frame, and switching views alone does not move it.
 - **Editing:** Click a catalog tile, drag it into the workspace, or move a placed item with the arrow keys. Shift takes a larger step; Escape cancels a drag. Change chair depth in Room View.
 
-The front artwork and two 763 × 494 wall textures ship in `public/studio/deskview/`. Both walls use the same perspective-corrected crop, taken after the Night photo has been aligned. Run `node scripts/build-deskview-assets.mjs "<folder containing the Pencil image fills>" --backgrounds-only` to rebuild both Room and Desk View backgrounds; omit the flag to also rebuild the front-facing furniture. The app does not need Pencil or the source folder at runtime.
+The front artwork and both 1526 × 988 wall textures ship in `public/studio/deskview/`. The updated walls retain the same perspective crop, so the front tabletop and its supported items keep their framing. The checked-in WebPs are the high-resolution artwork. To recreate backgrounds from the older 1376 × 768 Pencil fills, run `node scripts/build-deskview-assets.mjs "<folder containing the Pencil image fills>" --backgrounds-only`; this replaces the four WebPs at the current dimensions with detail from those older sources. Omitting the flag also rebuilds the front-facing furniture.
 
 ## Rental cart
 
-The desktop studio footer shows the total weekly **Rent cost** and a compact **Items** disclosure for per-item prices. Its chevron points up when collapsed and down when expanded. **Checkout setup** opens `/studio/cart`, which lists every placed item and offers Weekly and Monthly pricing. The month is defined as four weeks. All rates are in USD and include VAT; `desk-catalog.ts` and `furniture-placement.ts` store the weekly prices in cents.
+The **Rent cost** card stays 16px inside the bottom-right of the workspace. Expanding **Items** reveals per-item prices above the total and checkout button, which keep their positions. Only the catalog above the card scrolls. Each edge fades in or out over 180 ms as content passes it; with reduced motion, the mask updates immediately. The Items chevron points up when collapsed and down when expanded.
+
+**Checkout setup** opens `/studio/cart`, which lists every placed item and offers Weekly and Monthly pricing. The month is defined as four weeks. All rates are in USD and include VAT; `desk-catalog.ts` and `furniture-placement.ts` store the weekly prices in cents.
 
 The studio and cart share the existing saved workspace. Removing a cart item also removes it from the workspace; removing a desk with a monitor or lamp asks for confirmation before removing those tabletop items as well. **Edit setup** returns to the studio. The dedicated cart has a checkout review for the chosen items, rental period, and amount; order placement and payments are not connected.
 

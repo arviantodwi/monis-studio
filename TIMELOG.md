@@ -2,7 +2,7 @@
 
 Every agent run logs its time here after it completes, adding to the running total. Times are hours and minutes only, in `Xh Ym` format.
 
-**Total time on this project: 9h 5m**
+**Total time on this project: 10h 0m**
 
 | Date       | Added  | Total  | Notes                                                                                                                                                                                                      |
 | ---------- | ------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -37,3 +37,8 @@ Every agent run logs its time here after it completes, adding to the running tot
 | 2026-12-07 | 0h 10m | 8h 15m | Kept catalog subtitles editorial, matched the disclosure chevrons, and made the photographed wall switch toggle Day/Night in Room View.                                                                    |
 | 2026-12-07 | 0h 20m | 8h 35m | Fixed catalog drops across the workspace and aligned Desk View chair travel with the room desk’s front corners. Tested repeated drags, blocked releases, wheel clearance and restored setups.              |
 | 2026-12-07 | 0h 30m | 9h 5m  | Switched cameras and drag previews to decoded artwork, with background resolution upgrades. Verified resized, offline and restored scenes in Chrome.                                                       |
+| 2026-12-07 | 0h 5m  | 9h 10m | Docked the rent cost card below the scrollable catalog and added directional edge fades. Verified the checkout position at 768px height.                                                                   |
+| 2026-12-07 | 0h 5m  | 9h 15m | Animated the catalog’s top and bottom masks as scrollable content appears or clears, with immediate updates for reduced motion.                                                                            |
+| 2026-12-07 | 0h 15m | 9h 30m | Unified catalog tiles and hover hints. Added striped photo placeholders, rail-to-room drag previews, and the two-part return animation. Tested rail boundaries, release positions and reduced motion.      |
+| 2026-12-07 | 0h 15m | 9h 45m | Animated the photo and cutout on rail crossings, anchored the monochrome catalog icons, and added desk-required hover hints. Tested reversals, quick drops and accessory availability.                     |
+| 2026-12-08 | 0h 15m | 10h 0m | Recalibrated the desk axis, floor and switch against the high-resolution photos. Added directional Night shading, shortened drag transitions and replaced the rail fly-back with an in-place zoom.         |

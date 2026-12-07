@@ -2,6 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vite-plus/test';
 import type { RoomSize, Theme } from './desk-placement';
+import { furnitureCatalog } from './furniture-placement';
+import { PlacedFurniture } from './room-furniture';
 import StudioConfigurator from './studio-configurator';
 import { emptySetup, restoreSetup, serializeSetup, type StudioSetup } from './studio-setup';
 import { useStudioSetup } from './studio-setup-provider';
@@ -84,11 +86,12 @@ it.each(['room', 'desk'] as const)(
 it('keeps the wall light switch on the visible part of the plate in Room View', () => {
   const switchButton = /<button\b[^>]*role="switch"[^>]*>/;
   for (const [room, bounds] of [
-    [{ width: 1376, height: 768 }, 'left:1146px;top:380px;width:38px;height:35px'],
-    // The rightmost four pixels of the plate are cropped away.
-    [{ width: 984, height: 768 }, 'left:950px;top:380px;width:34px;height:35px'],
+    [{ width: 2752, height: 1536 }, 'left:2294px;top:762px;width:72px;height:66px'],
+    [{ width: 1376, height: 768 }, 'left:1147px;top:381px;width:36px;height:33px'],
+    // Three display pixels of the plate are cropped away.
+    [{ width: 984, height: 768 }, 'left:951px;top:381px;width:33px;height:33px'],
     // At 1.5x scale the cover fit crops 252px off the top.
-    [{ width: 2064, height: 900 }, 'left:1719px;top:318px;width:57px;height:52.5px'],
+    [{ width: 2064, height: 900 }, 'left:1720.5px;top:319.5px;width:54px;height:49.5px'],
   ] as const) {
     for (const theme of ['day', 'night'] as const) {
       const button = renderStudio(room, emptySetup, 'room', theme).match(switchButton)?.[0];
@@ -102,6 +105,32 @@ it('keeps the wall light switch on the visible part of the plate in Room View', 
   expect(renderStudio({ width: 1376, height: 768 }, emptySetup, 'desk', 'day')).not.toMatch(
     switchButton,
   );
+});
+
+it('keeps the amber end of the shade on the room’s right when the lamp mirrors about its foot', () => {
+  const lamp = furnitureCatalog.find((item) => item.category === 'lamp')!;
+  const pose = {
+    left: 100,
+    top: 20,
+    width: 90,
+    height: 130,
+    contact: { x: 170, y: 145 },
+    position: { x: 0.5, y: 0.5 },
+  };
+  for (const flipped of [false, true]) {
+    const html = renderToStaticMarkup(
+      createElement(PlacedFurniture, {
+        item: lamp,
+        pose,
+        flipped,
+        deskView: false,
+      }),
+    );
+    const shade = html.match(/<span\b[^>]*data-cutout-shade="lamp"[^>]*>/)?.[0];
+    // The right edge at x=190 reflects to x=150 around the contact at x=170.
+    expect(shade).toContain(`--studio-cutout-left:${flipped ? 150 : 100}px`);
+    expect(shade).toContain(`--studio-light-direction:to ${flipped ? 'left' : 'right'}`);
+  }
 });
 
 it('keeps the four editorial subtitles with a product selected in every category', () => {

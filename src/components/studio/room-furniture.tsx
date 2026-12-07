@@ -1,152 +1,19 @@
-import {
-  ArmchairIcon,
-  ChevronDownIcon,
-  CloseIcon,
-  LampDeskIcon,
-  MonitorIcon,
-} from '@/components/icons';
-import {
-  furnitureCatalog,
-  furnitureImage,
-  type FurnitureCategory,
-  type FurnitureItem,
-  type FurniturePose,
-  type FurnitureSelection,
-} from './furniture-placement';
+import { CloseIcon } from '@/components/icons';
+import type { FurnitureItem, FurniturePose } from './furniture-placement';
 import { PreparedStudioImage } from './prepared-studio-image';
-import { catalogImage, placedFurnitureImage } from './studio-images';
-import { formatRent } from './studio-setup';
-
-const categories = [
-  {
-    id: 'chair',
-    title: 'Chair',
-    subtitle: 'Quiet support, all day',
-    Icon: ArmchairIcon,
-    color: 'text-[var(--studio-icon-chair)]',
-  },
-  {
-    id: 'monitor',
-    title: 'Monitor',
-    subtitle: 'A wide view, softly lit',
-    Icon: MonitorIcon,
-    color: 'text-[var(--studio-icon-monitor)]',
-  },
-  {
-    id: 'lamp',
-    title: 'Lighting',
-    subtitle: 'Warm light, on demand',
-    Icon: LampDeskIcon,
-    color: 'text-[var(--studio-icon-lighting)]',
-  },
-] as const;
+import { placedFurnitureImage } from './studio-images';
 
 type GrabFurniture = (event: React.PointerEvent<HTMLElement>, item: FurnitureItem) => void;
 type RemoveFurniture = (item: FurnitureItem) => void;
-type CatalogProps = {
-  hasDesk: boolean;
-  selection: FurnitureSelection;
-  open: FurnitureCategory | 'desk' | null;
-  onToggle: (category: FurnitureCategory) => void;
-  onSelect: (event: React.MouseEvent, item: FurnitureItem) => void;
-  onGrab: GrabFurniture;
-};
-
-export function FurnitureCatalog({
-  hasDesk,
-  selection,
-  open,
-  onToggle,
-  onSelect,
-  onGrab,
-}: CatalogProps) {
-  return categories.map(({ id, title, subtitle, Icon, color }) => {
-    const expanded = open === id;
-    const selectedId = selection[id]?.id;
-    const needsDesk = id !== 'chair' && !hasDesk;
-    return (
-      <section
-        key={id}
-        className="rounded-[18px] bg-studio-surface ring-1 ring-studio-border backdrop-blur-2xl transition-colors duration-500 ring-inset"
-      >
-        <button
-          type="button"
-          id={`${id}-category`}
-          aria-expanded={expanded}
-          aria-controls={`${id}-options`}
-          onClick={() => onToggle(id)}
-          className="group flex w-full items-center gap-2.5 rounded-[18px] p-2.5 text-left text-studio-soft hover:text-studio-ink focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:outline-none"
-        >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[15px]">
-            <Icon className={`size-6 ${color}`} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] leading-tight font-semibold text-studio-ink">
-              {title}
-            </span>
-            <span className="mt-0.5 block truncate text-[10px] leading-tight text-studio-muted">
-              {subtitle}
-            </span>
-          </span>
-          <ChevronDownIcon className="w-2.5 shrink-0 transition-transform group-aria-expanded:rotate-180" />
-        </button>
-        {expanded && (
-          <div id={`${id}-options`} className="studio-panel-in px-2.5 pb-2.5">
-            <p className="mb-2 text-[11px] text-studio-soft">
-              {needsDesk
-                ? 'Place a desk first.'
-                : id === 'chair'
-                  ? 'Choose a chair or drag it into the workspace.'
-                  : 'Choose an item or drag it into the workspace to place it on the desk.'}
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {furnitureCatalog
-                .filter((item) => item.category === id)
-                .map((item) => (
-                  <button
-                    key={item.id}
-                    id={`${item.id}-tile`}
-                    type="button"
-                    disabled={needsDesk}
-                    aria-pressed={item.id === selectedId}
-                    onClick={(event) => onSelect(event, item)}
-                    onPointerDown={(event) => onGrab(event, item)}
-                    className="group cursor-grab touch-none rounded-xl text-left select-none focus-visible:ring-2 focus-visible:ring-studio-ink focus-visible:outline-none active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <span
-                      className={`relative block h-16 rounded-xl bg-white ${selectedId === item.id ? 'ring-2 ring-studio-accent' : 'group-hover:ring-1 group-hover:ring-studio-ink/15'}`}
-                    >
-                      <PreparedStudioImage
-                        {...catalogImage(furnitureImage(item))}
-                        alt=""
-                        fill
-                        loading="eager"
-                        draggable={false}
-                        className="object-contain p-1"
-                      />
-                    </span>
-                    <span className="mt-1 block text-[12.5px] font-semibold">{item.name}</span>
-                    <span className="block text-[11px] text-studio-soft tabular-nums">
-                      {formatRent(item.weeklyCents)}/wk
-                    </span>
-                  </button>
-                ))}
-            </div>
-          </div>
-        )}
-      </section>
-    );
-  });
-}
 
 type PieceProps = {
   item: FurnitureItem;
   pose: FurniturePose;
   hidden?: boolean;
   preview?: 'valid' | 'invalid';
+  scalePhase?: 'in' | 'out';
   flipped?: boolean;
   deskView: boolean;
-  dimmed?: boolean;
   onGrab?: GrabFurniture;
   onKeyDown?: (event: React.KeyboardEvent, item: FurnitureItem, pose: FurniturePose) => void;
   onRemove?: RemoveFurniture;
@@ -161,9 +28,9 @@ export function PlacedFurniture({
   pose,
   hidden,
   preview,
+  scalePhase,
   flipped,
   deskView,
-  dimmed,
   onGrab,
   onKeyDown,
   onRemove,
@@ -171,6 +38,7 @@ export function PlacedFurniture({
   return (
     <div
       aria-hidden={preview ? true : undefined}
+      data-preview-scale={preview ? (scalePhase ?? 'steady') : undefined}
       className="group pointer-events-none absolute"
       style={{
         left: pose.left,
@@ -180,7 +48,7 @@ export function PlacedFurniture({
         zIndex: layers[item.category],
         opacity: hidden ? 0 : preview === 'invalid' ? 0.4 : preview ? 0.92 : 1,
         transform: flipped ? 'scaleX(-1)' : undefined,
-        transformOrigin: `${pose.contact.x - pose.left}px center`,
+        transformOrigin: `${pose.contact.x - pose.left}px ${pose.contact.y - pose.top}px`,
       }}
     >
       <PreparedStudioImage
@@ -189,7 +57,13 @@ export function PlacedFurniture({
         fill
         loading="eager"
         draggable={false}
-        className={`object-contain drop-shadow-[0_2px_2px_rgba(45,28,12,0.18)] group-focus-within:drop-shadow-[0_0_2px_var(--studio-accent)] ${dimmed && item.category !== 'monitor' ? 'brightness-[.77] saturate-[.87]' : ''}`}
+        className="object-contain drop-shadow-[0_2px_2px_rgba(45,28,12,0.18)] group-focus-within:drop-shadow-[0_0_2px_var(--studio-accent)]"
+        cutout={{
+          category: item.category,
+          // Mirroring around an off-center foot also moves the visible left edge.
+          left: flipped ? 2 * pose.contact.x - pose.left - pose.width : pose.left,
+          flipped,
+        }}
       />
       {!preview && (
         <>

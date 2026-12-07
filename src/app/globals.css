@@ -71,10 +71,6 @@
   --studio-width-ink: #444444;
   --studio-success: #6be3a3;
   --studio-shade: rgb(242 239 232 / 0.9);
-  --studio-icon-desk: #111111;
-  --studio-icon-chair: #111111;
-  --studio-icon-monitor: #111111;
-  --studio-icon-lighting: #111111;
 }
 
 .unsupported-viewport {
@@ -127,10 +123,6 @@
   --studio-width-ink: #d6d6d6;
   --studio-success: #6be3a3;
   --studio-shade: rgb(10 11 9 / 0.85);
-  --studio-icon-desk: #b8c4b8;
-  --studio-icon-chair: #b8c4b8;
-  --studio-icon-monitor: #ffd14a;
-  --studio-icon-lighting: #8a6a2a;
 }
 
 html {
@@ -150,10 +142,88 @@ body {
 
 .studio-scroll {
   scrollbar-width: none;
+  scroll-padding-block: 16px;
+  /* Park each clear edge of the gradient just outside the scrollport. */
+  --mask-above: 16px;
+  --mask-below: 16px;
+  mask-repeat: no-repeat;
+  mask-position: center calc(0px - var(--mask-above));
+  mask-size: 100% calc(100% + var(--mask-above) + var(--mask-below));
 }
 
 .studio-scroll::-webkit-scrollbar {
   display: none;
+}
+
+.studio-scroll[data-fade-top] {
+  --mask-above: 0px;
+}
+
+.studio-scroll[data-fade-bottom] {
+  --mask-below: 0px;
+}
+
+.studio-scroll:is([data-fade-top], [data-fade-bottom]) {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black 16px,
+    black calc(100% - 16px),
+    transparent
+  );
+}
+
+.studio-catalog-section:has(.studio-catalog-tile:enabled:is(:hover, :focus-visible)),
+.studio-catalog-section[data-needs-desk]:is(:hover, :has(> button:focus-visible)) {
+  .studio-catalog-subtitle {
+    visibility: hidden;
+  }
+  .studio-catalog-hint {
+    visibility: visible;
+  }
+}
+
+.studio-catalog-tile:enabled:is(:hover, :focus-visible) img {
+  scale: 1.02;
+}
+
+/* The opaque tile photo covers the placeholder until it is lifted or scales back in. */
+.studio-catalog-tile:enabled [data-catalog-slot]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px dashed color-mix(in srgb, var(--studio-ink) 40%, transparent);
+  border-radius: inherit;
+  background: repeating-linear-gradient(
+      135deg,
+      transparent 0 5px,
+      color-mix(in srgb, var(--studio-ink) 9%, transparent) 5px 9px
+    )
+    var(--studio-control);
+}
+
+[data-photo-state='lifted'] > .studio-catalog-photo {
+  visibility: hidden;
+}
+
+/* Live reversals continue from the rendered scale, including on mirrored pieces. */
+[data-preview-scale] {
+  scale: 1;
+  transition: scale 90ms ease-out;
+}
+
+[data-preview-scale='out'] {
+  scale: 0;
+  transition-timing-function: ease-in;
+}
+
+@starting-style {
+  [data-preview-scale='in'] {
+    scale: 0;
+  }
+  [data-preview-scale='out'] {
+    scale: 1;
+  }
 }
 
 .studio-load-progress {
@@ -175,6 +245,18 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .studio-scroll {
+    /* Keep the mask until the last edge has finished fading out. */
+    transition:
+      mask-position 180ms ease-out,
+      mask-size 180ms ease-out,
+      mask-image 0s linear 180ms allow-discrete;
+  }
+
+  .studio-scroll:is([data-fade-top], [data-fade-bottom]) {
+    transition-delay: 0s;
+  }
+
   .studio-reveal {
     animation: studio-reveal 200ms ease-out;
   }
@@ -196,6 +278,39 @@ body {
 
 .studio-theme[data-theme='night'] .studio-shade {
   height: 42.22%;
+}
+
+/* Multiply the light into the cutout's own alpha silhouette. Stops stay on
+   the photographed wall as pieces move, even when the artwork is mirrored. */
+[data-cutout-shade] {
+  --cool-stop: calc(var(--studio-window-x) - var(--studio-cutout-left));
+  --warm-stop: calc(var(--studio-amber-x) - var(--studio-cutout-left));
+  background: linear-gradient(
+    var(--studio-light-direction),
+    #3b6c82 var(--cool-stop),
+    #473929 calc((var(--cool-stop) + var(--warm-stop)) / 2),
+    #d69c60 var(--warm-stop)
+  );
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 700ms;
+}
+
+[data-cutout-shade='desk'] {
+  /* The close-up camera crops the desk at the bottom, exactly like its image. */
+  mask-position: top;
+  mask-size: cover;
+}
+
+.studio-theme[data-theme='night'] [data-cutout-shade] {
+  opacity: 0.85;
+}
+
+.studio-theme[data-theme='night'] [data-cutout-shade='monitor'] {
+  opacity: 0.28;
 }
 
 /* A mouse can reach the desk through the empty space around a stand or arm.
@@ -333,6 +448,15 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-preview-scale] {
+    transition-property: none;
+  }
+
+  .studio-catalog-photo {
+    /* Also restore immediately if the preference changes during a running zoom. */
+    scale: 1 !important;
+  }
+
   .studio-panel-in,
   .studio-toast-in {
     animation: none;

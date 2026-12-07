@@ -133,8 +133,7 @@ function deskViewWall(data, info) {
     bottomRight = 652;
   const scale = info.width / photos.guide.width;
   const offsetY = (info.height - photos.guide.height * scale) / 2;
-  const width = Math.round(750 * scale);
-  const height = Math.round(485 * scale);
+  const { width, height } = photos.wallNative;
   const pixels = Buffer.alloc(width * height * 3);
   const ratio = (bottomLeft - topLeft) / (bottomRight - topRight);
   for (let x = 0; x < width; x++) {
@@ -162,15 +161,14 @@ for (const [theme, file] of [
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
-  if (info.width !== photos.native.width || info.height !== photos.native.height) {
-    throw new Error(`Remeasure the placement guides for ${file} (${info.width} × ${info.height}).`);
+  if (info.width !== 1376 || info.height !== 768) {
+    throw new Error(`The original alignment points require 1376 × 768 Pencil fills: ${file}.`);
   }
   const roomPath = path.join(publicDir, photos[theme].room);
   const pixels = theme === 'night' ? alignNight(data, info) : data;
-  if (theme === 'day') {
-    await copyFile(original, roomPath);
-  } else {
-    await sharp(pixels, { raw: info }).webp({ quality: 95, smartSubsample: true }).toFile(roomPath);
-  }
+  await sharp(pixels, { raw: info })
+    .resize(photos.native.width, photos.native.height)
+    .webp({ quality: 95, smartSubsample: true })
+    .toFile(roomPath);
   await deskViewWall(pixels, info).toFile(path.join(publicDir, photos[theme].wall));
 }

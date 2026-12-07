@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { createRoomFloor, createWallPlacement, deskCutouts } from './desk-placement';
 
-// Pencil's Day wall in the native pixel frame now shared by both images.
-const floor = { left: 504.296, right: 1097.136, back: [502.26, 585.515], step: 676.095 };
+// The wall/floor seam in the updated photos at half native resolution.
+const floor = { left: 504.5, right: 1097, top: 586, step: 676.5 };
 
 for (const [name, art] of Object.entries(deskCutouts)) {
   describe(`${name} along the shared wall`, () => {
@@ -20,8 +20,8 @@ for (const [name, art] of Object.entries(deskCutouts)) {
         for (const foot of [art.leftRearFoot, art.rightRearFoot]) {
           const padX = pose.left + foot.x * scale;
           const padY = pose.top + (foot.y + pose.shear * foot.x) * scale;
-          const fraction = (padX - floor.back[0]) / (floor.right - floor.back[0]);
-          expect(padY).toBeCloseTo(floor.back[1] + fraction * (floor.step - floor.back[1]));
+          const fraction = (padX - floor.left) / (floor.right - floor.left);
+          expect(padY).toBeCloseTo(floor.top + fraction * (floor.step - floor.top));
         }
       }
     });
@@ -57,13 +57,16 @@ it('projects saved chair coordinates and the ottoman through the same crop as th
     { width: 1024, height: 850 },
     { width: 1920, height: 700 },
   ]) {
-    const cover = Math.max(room.width / 1376, room.height / 768);
+    const cover = Math.max(room.width / 2752, room.height / 1536);
+    const left = (room.width - 2752 * cover) / 2;
+    const top = room.height - 1536 * cover;
     const floor = createRoomFloor(room, true);
     const contact = floor.fromPhoto(saved);
-    // The corner of the throw measured on the new photograph is (233.1, 664.9).
-    expect(contact.x).toBeCloseTo((room.width - 1376 * cover) / 2 + 233.1 * cover, 0);
-    expect(contact.y).toBeCloseTo(room.height - 768 * cover + 664.9 * cover, 0);
-    expect(floor.foreground).toContainEqual(contact);
+    // An old save keeps its position; the remeasured crest has its own native vertex.
+    expect(contact.x).toBeCloseTo(left + 466.1 * cover, 0);
+    expect(contact.y).toBeCloseTo(top + 1329.8 * cover, 0);
+    expect(floor.foreground).toContainEqual({ x: left + 475 * cover, y: top + 1330 * cover });
+    expect(floor.toPhoto(contact).x).toBeCloseTo(saved.x);
     expect(floor.toPhoto(contact).y).toBeCloseTo(saved.y);
     expect(floor.bottom).toBeLessThanOrEqual(room.height);
   }

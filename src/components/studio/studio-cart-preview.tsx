@@ -11,7 +11,7 @@ export function StudioCartPreview() {
   return (
     <section
       aria-label="Setup cart"
-      className="mt-2 rounded-[18px] bg-studio-surface px-3 py-[11px] ring-1 ring-studio-border backdrop-blur-2xl transition-colors duration-500 ring-inset lg:mt-auto"
+      className="relative z-20 mx-3 mb-3 rounded-[18px] bg-studio-surface px-3 py-[11px] ring-1 ring-studio-border backdrop-blur-2xl transition-colors duration-500 ring-inset lg:col-start-3 lg:row-start-2 lg:m-0"
     >
       <details className="group mb-2">
         <summary className="flex cursor-pointer list-none items-center justify-between rounded-sm text-[11px] font-semibold text-studio-soft hover:text-studio-ink focus-visible:outline-2 focus-visible:outline-studio-ink [&::-webkit-details-marker]:hidden">

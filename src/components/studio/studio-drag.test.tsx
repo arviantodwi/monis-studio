@@ -40,6 +40,8 @@ async function mountStudio(key = 0, images: PreparedStudioImages | null = null) 
   });
   room = document.querySelector('[data-studio-view]')!;
   vi.spyOn(room, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 88, 984, 660));
+  const rail = document.querySelector('.studio-scroll')!;
+  vi.spyOn(rail, 'getBoundingClientRect').mockReturnValue(new DOMRect(700, 104, 288, 440));
 }
 
 beforeEach(async () => {
@@ -77,6 +79,19 @@ function bounds(element: HTMLElement | null) {
   if (!element) return null;
   const { left, top, width, height } = element.style;
   return [left, top, width, height];
+}
+
+function trackScaleExits() {
+  // happy-dom has no CSS transition clock. Let the test finish each exit independently.
+  const exits: Animation[] = [];
+  const getAnimations = Element.prototype.getAnimations;
+  vi.spyOn(Element.prototype, 'getAnimations').mockImplementation(function (this: Element) {
+    if (!this.matches('[data-preview-scale="out"]')) return getAnimations.call(this);
+    const exit = Object.assign(new Animation(), { transitionProperty: 'scale' });
+    exits.push(exit);
+    return [exit];
+  });
+  return exits;
 }
 
 function pointer(
@@ -151,6 +166,159 @@ it.each(['room', 'desk'])(
   },
 );
 
+it.each([
+  ['desk', 'Oak Sit-Stand', 'Room View'],
+  ['chair', 'Mesh Chair', 'Desk View'],
+])(
+  'switches the %s preview at the rail boundary and zooms only its scrolled slot on release',
+  async (category, name, view) => {
+    const exits = trackScaleExits();
+    await chooseView(view);
+    const tile = await openTile(category, name);
+    const slot = tile.querySelector<HTMLElement>('[data-catalog-slot]')!;
+    const original = slot.querySelector<HTMLElement>('.studio-catalog-photo')!;
+    const zoom = vi.spyOn(original, 'animate');
+    const slotBounds = vi
+      .spyOn(slot, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(724, 180, 132, 64));
+    const photo = () => document.querySelector<HTMLElement>('[data-floating-photo]');
+    const cutout = () => room.querySelector<HTMLElement>('[aria-hidden="true"][style]');
+    hit = room; // Even over a click-through gap, the rail owns the catalog drag.
+    await act(() => pointer(tile, 'pointerdown', 750, 200));
+    expect(slot.hasAttribute('data-photo-state')).toBe(false);
+    await act(() => pointer(tile, 'pointermove', 700, 300));
+    expect(photo()?.style.left).toBe('674px');
+    expect(photo()?.style.top).toBe('280px');
+    expect(photo()?.querySelector('img')?.src).toBe(tile.querySelector('img')?.src);
+    expect(slot.dataset.photoState).toBe('lifted');
+    expect(cutout()).toBeNull();
+
+    await act(() => pointer(tile, 'pointermove', 699, 300));
+    expect(photo()?.dataset.previewScale).toBe('out');
+    expect(photo()?.style.left).toBe('674px');
+    expect(cutout()?.dataset.previewScale).toBe('in');
+    expect(slot.dataset.photoState).toBe('lifted');
+    await act(() => exits[0].finish());
+    expect(photo()).toBeNull();
+    const snapped = bounds(cutout());
+    await act(() => pointer(tile, 'pointermove', 842, 300));
+    expect(photo()?.dataset.previewScale).toBe('in');
+    expect(cutout()?.dataset.previewScale).toBe('out');
+    expect(bounds(cutout())).toEqual(snapped);
+    slotBounds.mockReturnValue(new DOMRect(724, 132, 132, 64));
+    await act(() => {
+      pointer(tile, 'pointerup', 910, 344);
+      tile.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    });
+    expect(photo()).toBeNull();
+    expect(cutout()).toBeNull();
+    await act(() => exits[1].finish());
+    expect(slot.hasAttribute('data-photo-state')).toBe(false);
+    expect(zoom).toHaveBeenCalledExactlyOnceWith([{ scale: '0' }, { scale: '1' }], {
+      duration: 160,
+      easing: 'ease-out',
+    });
+    // A new grab interrupts that zoom without needing a timer or an animationend.
+    const running = zoom.mock.results[0].value as Animation;
+    await act(() => pointer(tile, 'pointerdown', 750, 150));
+    expect(running.playState).toBe('finished');
+    expect(localStorage.getItem(storageKey)).toBeNull();
+  },
+);
+
+it('reverses an unfinished crossing and commits a quick drop without waiting for either exit', async () => {
+  const exits = trackScaleExits();
+  const tile = await openTile('chair', 'Mesh Chair');
+  const slot = tile.querySelector<HTMLElement>('[data-catalog-slot]')!;
+  vi.spyOn(slot, 'getBoundingClientRect').mockReturnValue(new DOMRect(724, 180, 132, 64));
+  hit = room;
+  await act(() => {
+    pointer(tile, 'pointerdown', 750, 200);
+    pointer(tile, 'pointermove', 650, 260);
+  });
+  // Even if the first move skips the rail edge, the grip freezes at (700,230).
+  const card = document.querySelector<HTMLElement>('[data-floating-photo]')!;
+  const object = room.querySelector<HTMLElement>('[data-preview-scale]')!;
+  expect(bounds(card)).toEqual(['674px', '210px', '132px', '64px']);
+  expect(card.dataset.previewScale).toBe('out');
+  await act(() => pointer(tile, 'pointermove', 840, 280));
+  await act(() => exits[0].finish());
+  expect(card.isConnected && object.isConnected).toBe(true);
+  expect(card.dataset.previewScale).toBe('in');
+  expect(object.dataset.previewScale).toBe('out');
+  await act(() => pointer(tile, 'pointermove', 480, 300));
+  expect(card.dataset.previewScale).toBe('out');
+  expect(object.dataset.previewScale).toBe('in');
+  await act(() => pointer(tile, 'pointerup', 480, 300));
+  expect(card.isConnected || object.isConnected).toBe(false);
+  expect(slot.hasAttribute('data-photo-state')).toBe(false);
+  const saved = restoreSetup(localStorage.getItem(storageKey));
+  expect(saved.furniture.chair?.id).toBe('mesh-chair');
+  await act(() => {
+    exits[1].finish();
+    exits[2].finish();
+  });
+  expect(restoreSetup(localStorage.getItem(storageKey))).toEqual(saved);
+});
+
+it('restores immediately for Escape or reduced motion and uses the final pointer position for a drop', async () => {
+  const tile = await openTile('chair', 'Mesh Chair');
+  const slot = tile.querySelector<HTMLElement>('[data-catalog-slot]')!;
+  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const animate = vi.spyOn(Element.prototype, 'animate');
+  vi.spyOn(media, 'matches', 'get').mockReturnValue(true);
+  vi.spyOn(window, 'matchMedia').mockReturnValue(media);
+  hit = room;
+
+  for (const end of ['escape', 'return', 'place']) {
+    await act(() => {
+      pointer(tile, 'pointerdown', 850, 200);
+      pointer(tile, 'pointermove', 870, 220);
+    });
+    expect(slot.dataset.photoState).toBe('lifted');
+    await act(() => pointer(tile, 'pointermove', 550, 220));
+    expect(document.querySelector('[data-floating-photo]')).toBeNull();
+    await act(() => pointer(tile, 'pointermove', 870, 220));
+    expect(room.querySelector('[data-preview-scale]')).toBeNull();
+    await act(() => {
+      if (end === 'escape') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      else pointer(tile, 'pointerup', end === 'return' ? 871 : 550, 220);
+      tile.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    });
+    expect(slot.hasAttribute('data-photo-state')).toBe(false);
+    expect(document.querySelector('[data-floating-photo]')).toBeNull();
+    expect(restoreSetup(localStorage.getItem(storageKey)).furniture.chair?.id).toBe(
+      end === 'place' ? 'mesh-chair' : undefined,
+    );
+  }
+  expect(animate).not.toHaveBeenCalled();
+});
+
+it('shows the prerequisite in both accessory headers until a desk is placed', async () => {
+  const hint = (id: string) =>
+    document.querySelector(`#${id}-category .studio-catalog-hint`)?.textContent;
+  const requirement = 'Place desk on the room first to use these items';
+  const accessories = [
+    ['monitor', 'Curved Monitor'],
+    ['lamp', 'Desk Lamp'],
+  ];
+  for (const [id, name] of accessories) {
+    expect(hint(id)).toBe(requirement);
+    expect((await openTile(id, name)).disabled).toBe(true);
+    expect(hint(id)).toBe(requirement);
+  }
+  const desk = await openTile('desk', 'Oak Sit-Stand');
+  await act(() => desk.click());
+  for (const [id, name] of accessories) {
+    expect((await openTile(id, name)).disabled).toBe(false);
+    expect(hint(id)).toBe('Click or drag item to place it on the room');
+  }
+  await act(() =>
+    room.querySelector<HTMLButtonElement>('[aria-label="Remove Oak Sit-Stand"]')!.click(),
+  );
+  for (const [id] of accessories) expect(hint(id)).toBe(requirement);
+});
+
 it('keeps the grabbed chair beside the same desk corner after switching views and reloading', async () => {
   const desk = await openTile('desk', 'Oak Sit-Stand');
   await act(() => desk.click());
@@ -209,7 +377,27 @@ it('uses the prepared cutouts for a drag preview and switches artwork with the c
     const tile = await openTile(category, name);
     await act(() => tile.click());
   }
+  const lightSwitch = room.querySelector<HTMLButtonElement>('[role="switch"]')!;
+  await act(() => lightSwitch.click());
   const roomImages = [...room.querySelectorAll('img')];
+  expect(roomImages.map((image) => new URL(image.src).searchParams.get('url'))).toContain(
+    '/studio/room-day.webp',
+  );
+  function checkShades() {
+    const shades = [...room.querySelectorAll<HTMLElement>('[data-cutout-shade]')];
+    expect(shades.map((shade) => shade.dataset.cutoutShade).sort()).toEqual([
+      'chair',
+      'desk',
+      'lamp',
+      'monitor',
+    ]);
+    for (const shade of shades) {
+      const image = shade.previousElementSibling as HTMLImageElement;
+      expect(shade.style.maskImage).toContain(image.src);
+    }
+    expect(document.querySelector('.studio-catalog-tile [data-cutout-shade]')).toBeNull();
+  }
+  checkShades();
   const chair = room.querySelector<HTMLElement>('[data-furniture-handle="chair"]')!;
   await act(() => {
     pointer(chair, 'pointerdown', 410, 640);
@@ -218,10 +406,14 @@ it('uses the prepared cutouts for a drag preview and switches artwork with the c
   const preview = room.querySelector<HTMLImageElement>('[aria-hidden="true"][style] img')!;
   expect(preview.src).toBe(chair.parentElement!.querySelector('img')!.src);
   expect(preview.srcset).toBe('');
+  const previewShade = preview.nextElementSibling as HTMLElement;
+  expect(previewShade.dataset.cutoutShade).toBe('chair');
+  expect(previewShade.style.maskImage).toContain(preview.src);
   await act(() => pointer(chair, 'pointerup', 470, 630));
   const saved = localStorage.getItem(storageKey);
   await chooseView('Desk View');
   const deskImages = [...room.querySelectorAll('img')];
+  checkShades();
   expect(deskImages.map((image) => new URL(image.src).searchParams.get('url')).sort()).toEqual([
     '/studio/deskview/curved-monitor.png',
     '/studio/deskview/mesh-chair.png',

@@ -1,7 +1,25 @@
+import type { CSSProperties } from 'react';
 import { CloseIcon } from '../icons';
-import { type DeskGeometry, type Theme } from './desk-placement';
+import {
+  backdropPosition,
+  fitStudioPhoto,
+  type DeskGeometry,
+  type RoomSize,
+  type Theme,
+} from './desk-placement';
 import { PreparedStudioImage } from './prepared-studio-image';
 import { backdropImage, type StudioImage } from './studio-images';
+
+export function studioLightStyle(room: RoomSize, deskView: boolean, wide: boolean): CSSProperties {
+  const photo = fitStudioPhoto(room, deskView, wide);
+  // The blue window reflection and amber pool occupy different parts of each photo.
+  const windowX = deskView ? 0.08 : 0.36;
+  const amberX = deskView ? 0.98 : 0.8;
+  return {
+    '--studio-window-x': `${photo.left + photo.width * windowX}px`,
+    '--studio-amber-x': `${photo.left + photo.width * amberX}px`,
+  } as CSSProperties;
+}
 
 export function StudioBackdrop({
   deskView,
@@ -13,13 +31,7 @@ export function StudioBackdrop({
   wide: boolean;
 }) {
   // Keep the amber reflection at the right end of the wall in a portrait crop.
-  const objectPosition = deskView
-    ? wide
-      ? '55% 69%'
-      : '100% 69%'
-    : wide
-      ? '50% 100%'
-      : '36% 100%';
+  const { x, y } = backdropPosition(deskView, wide);
   return (
     <div className="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
       {(['day', 'night'] as const).map((lighting) => (
@@ -31,7 +43,7 @@ export function StudioBackdrop({
           fill
           loading="eager"
           className={`object-cover transition-opacity duration-700 ${theme === lighting ? 'opacity-100' : 'opacity-0'}`}
-          style={{ objectPosition }}
+          style={{ objectPosition: `${x}% ${y}%` }}
         />
       ))}
       <div hidden className="studio-shade absolute inset-x-0 bottom-0" />
@@ -43,9 +55,9 @@ type DeskProps = {
   name: string;
   image: StudioImage;
   geometry: DeskGeometry;
-  dimmed: boolean;
   hidden?: boolean;
   preview?: 'valid' | 'invalid';
+  scalePhase?: 'in' | 'out';
   onGrab?: (event: React.PointerEvent<HTMLElement>) => void;
   onKeyDown?: (event: React.KeyboardEvent) => void;
   onRemove?: () => void;
@@ -55,9 +67,9 @@ export function PlacedDeskPiece({
   name,
   image,
   geometry,
-  dimmed,
   hidden,
   preview,
+  scalePhase,
   onGrab,
   onKeyDown,
   onRemove,
@@ -65,6 +77,7 @@ export function PlacedDeskPiece({
   return (
     <div
       aria-hidden={preview ? true : undefined}
+      data-preview-scale={preview ? (scalePhase ?? 'steady') : undefined}
       className={`group absolute z-10 ${hidden || preview ? 'pointer-events-none' : ''}`}
       style={{
         left: geometry.left,
@@ -90,7 +103,8 @@ export function PlacedDeskPiece({
           fill
           loading="eager"
           draggable={false}
-          className={`pointer-events-none object-cover object-top drop-shadow-[0_2px_3px_rgba(45,28,12,0.20)] ${dimmed ? 'brightness-[.77] saturate-[.87]' : ''}`}
+          className="pointer-events-none object-cover object-top drop-shadow-[0_2px_3px_rgba(45,28,12,0.20)]"
+          cutout={{ category: 'desk', left: geometry.left }}
         />
       </div>
       {onRemove && !hidden && (

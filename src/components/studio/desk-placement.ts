@@ -89,40 +89,44 @@ export const deskCutouts = {
 
 const modeledDesks = Object.values(deskCutouts);
 
-// Both backgrounds share the Day guide. Its yellow floor polygon and red wall
-// axis are in the same coordinate system as existing saved setups.
-const { width: PHOTO_WIDTH, height: PHOTO_HEIGHT } = roomPhotos.guide;
 const DESK_ROOM_WIDTH_FRACTION = 0.32;
-const roomGuide = {
-  wall: [495.5, 1078],
-  upper: [
-    [-0.5, 664.5],
-    [442, 578],
-    [462.5, 583.5],
-    [493.5, 578],
-    [1078, 667],
-    [1078, 697],
-    [1352, 746],
-  ],
-  bottom: 760,
-} as const;
+// Native pixels in the aligned 2752 × 1536 photos. The rear pads follow the
+// shared wall/floor seam, between the door reveal and the raised step.
+const wallAxis = [
+  [1009, 1172],
+  [2194, 1353],
+] as const;
+const floorEdge = [
+  [0, 1348],
+  [900, 1171],
+  [942, 1182],
+  [1005, 1171],
+  ...wallAxis,
+  [2194, 1415],
+  [2752, 1514],
+] as const;
 
-// Upper silhouette of the ottoman and throw cropped into the foreground of
-// both photos. Floor behind them is usable; wheels cannot cover the props.
+// The nearest casters can reach the upper silhouette of the throw and ottoman.
 const foreground = [
-  [42, 760],
-  [82, 748],
-  [88, 732],
-  [104, 731],
-  [104, 693],
-  [112, 686],
-  [178, 665],
-  [229, 656],
-  [244, 656],
-  [314, 676],
-  [341, 687],
-  [349, 699],
-  [349, 760],
+  [104, 1536],
+  [154, 1523],
+  [174, 1509],
+  [177, 1492],
+  [188, 1484],
+  [213, 1482],
+  [213, 1407],
+  [221, 1396],
+  [248, 1382],
+  [362, 1352],
+  [438, 1335],
+  [475, 1330],
+  [498, 1332],
+  [563, 1352],
+  [640, 1377],
+  [684, 1396],
+  [701, 1410],
+  [704, 1426],
+  [704, 1536],
 ] as const;
 
 export function clamp(value: number, min: number, max: number) {
@@ -130,33 +134,39 @@ export function clamp(value: number, min: number, max: number) {
 }
 
 export function legacyWallPosition(imageX: number) {
-  const [start, end] = roomGuide.wall;
-  return (imageX * PHOTO_WIDTH - start) / (end - start);
+  // Old x-based desk saves used these stops in the original Pencil guide.
+  return (imageX * roomPhotos.guide.width - 495.5) / (1078 - 495.5);
 }
 
 function floorY(x: number) {
-  const { upper } = roomGuide;
-  for (let i = 1; i < upper.length; i++) {
-    const [x0, y0] = upper[i - 1];
-    const [x1, y1] = upper[i];
+  for (let i = 1; i < floorEdge.length; i++) {
+    const [x0, y0] = floorEdge[i - 1];
+    const [x1, y1] = floorEdge[i];
     if (x <= x1 && x1 > x0) return y0 + (y1 - y0) * ((x - x0) / (x1 - x0));
   }
-  return upper[upper.length - 1][1];
+  return floorEdge[floorEdge.length - 1][1];
 }
 
-// Match StudioBackdrop's bottom-aligned object-cover fit in Room View.
-function fitRoomPhoto(room: RoomSize, wide: boolean) {
-  const { width, height } = roomPhotos.native;
+// object-position percentages used by both the photographed scene and its projections.
+export function backdropPosition(deskView: boolean, wide: boolean) {
+  if (deskView) return { x: wide ? 55 : 100, y: 69 };
+  return { x: wide ? 50 : 36, y: 100 };
+}
+
+export function fitStudioPhoto(room: RoomSize, deskView: boolean, wide: boolean) {
+  const { width, height } = deskView ? roomPhotos.wallNative : roomPhotos.native;
+  const position = backdropPosition(deskView, wide);
   const scale = Math.max(room.width / width, room.height / height);
   return {
     scale,
-    left: (room.width - width * scale) * (wide ? 0.5 : 0.36),
-    top: room.height - height * scale,
+    width: width * scale,
+    left: ((room.width - width * scale) * position.x) / 100,
+    top: ((room.height - height * scale) * position.y) / 100,
   };
 }
 
 export function wallSwitchBounds(room: RoomSize, wide: boolean) {
-  const photo = fitRoomPhoto(room, wide);
+  const photo = fitStudioPhoto(room, false, wide);
   const plate = roomPhotos.wallSwitch;
   const left = Math.max(0, photo.left + plate.left * photo.scale);
   const top = Math.max(0, photo.top + plate.top * photo.scale);
@@ -167,51 +177,43 @@ export function wallSwitchBounds(room: RoomSize, wide: boolean) {
 }
 
 function projectRoom(room: RoomSize, wide: boolean) {
-  const { scale, left: photoLeft, top } = fitRoomPhoto(room, wide);
-  // The photos match the guide width and crop ~2.75 native rows off each end.
-  const guideScale = roomPhotos.native.width / PHOTO_WIDTH;
-  const guideTop = (roomPhotos.native.height - PHOTO_HEIGHT * guideScale) / 2;
-  const photoScale = guideScale * scale;
-  const photoTop = top + guideTop * scale;
-  const bottom = Math.min(room.height, photoTop + roomGuide.bottom * photoScale);
+  const photo = fitStudioPhoto(room, false, wide);
   const project = ([x, y]: readonly [number, number]) => ({
-    x: photoLeft + x * photoScale,
-    y: photoTop + y * photoScale,
+    x: photo.left + x * photo.scale,
+    y: photo.top + y * photo.scale,
   });
-  const upper = roomGuide.upper.map(project);
   function containsFloor(point: Point) {
-    const x = (point.x - photoLeft) / photoScale;
+    const x = (point.x - photo.left) / photo.scale;
     return (
       point.x >= 0 &&
       point.x <= room.width &&
       point.y >= 0 &&
-      point.x >= upper[0].x &&
-      point.x <= upper[upper.length - 1].x &&
-      // The red stroke and yellow floor edge differ by less than one source pixel.
-      point.y >= photoTop + (floorY(x) - 1) * photoScale &&
-      point.y <= bottom
+      point.y >= photo.top + floorY(x) * photo.scale &&
+      point.y <= room.height
     );
   }
+  // Chair saves are normalized to the original guide. Its width matches the
+  // photo; its uncropped height extends equally above and below the new frame.
+  const savedHeight = (photo.width * roomPhotos.guide.height) / roomPhotos.guide.width;
+  const savedTop = photo.top + (roomPhotos.native.height * photo.scale - savedHeight) / 2;
   function fromPhoto(position: Point) {
     return {
-      x: photoLeft + position.x * PHOTO_WIDTH * photoScale,
-      y: photoTop + position.y * PHOTO_HEIGHT * photoScale,
+      x: photo.left + position.x * photo.width,
+      y: savedTop + position.y * savedHeight,
     };
   }
   function toPhoto(point: Point) {
     return {
-      x: (point.x - photoLeft) / (PHOTO_WIDTH * photoScale),
-      y: (point.y - photoTop) / (PHOTO_HEIGHT * photoScale),
+      x: (point.x - photo.left) / photo.width,
+      y: (point.y - savedTop) / savedHeight,
     };
   }
   return {
     room,
-    upper,
+    wall: wallAxis.map(project),
+    upper: floorEdge.map(project),
     foreground: foreground.map(project),
-    bottom,
-    photoScale,
-    photoLeft,
-    photoTop,
+    bottom: room.height,
     containsFloor,
     fromPhoto,
     toPhoto,
@@ -223,14 +225,12 @@ export function createWallPlacement(art: DeskCutout, room: RoomSize, wide: boole
 }
 
 function wallPlacement(art: DeskCutout, floor: ReturnType<typeof projectRoom>) {
-  const { room, photoScale, photoLeft, photoTop, bottom, containsFloor } = floor;
-  const [start, end] = roomGuide.wall;
-  const wallLeft = photoLeft + start * photoScale;
-  const span = (end - start) * photoScale;
+  const { room, wall, bottom, containsFloor } = floor;
+  const [{ x: wallLeft, y: wallTop }, end] = wall;
+  const span = end.x - wallLeft;
+  const rise = end.y - wallTop;
   const leftLimit = Math.max(0, wallLeft);
-  const rightLimit = Math.min(room.width, wallLeft + span);
-  const wallTop = photoTop + floorY(start) * photoScale;
-  const rise = (floorY(end) - floorY(start)) * photoScale;
+  const rightLimit = Math.min(room.width, end.x);
   if (rightLimit <= leftLimit || wallTop <= 0) return null;
 
   const { leftRearFoot: leftRear, rightRearFoot: rightRear } = art;
