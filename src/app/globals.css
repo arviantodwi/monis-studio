@@ -44,6 +44,8 @@
   --background: #ffffff;
   --foreground: #101010;
 
+  /* Keep the full monitor above the tabletop at the far wall stop in landscape. */
+  --studio-room-min-height: max(300px, 39vw);
   --studio-page: #f2efe8;
   --studio-bar: #fbfaf7;
   --studio-main: #e9e5dc;
@@ -138,6 +140,43 @@ body {
 
 .studio-theme[data-theme='night'] .studio-shade {
   height: 42.22%;
+}
+
+/* A mouse can reach the desk through the empty space around a stand or arm.
+   Touch keeps the entire cutout box as its grab target. */
+@media (pointer: fine) {
+  [data-furniture-handle='monitor'] {
+    clip-path: polygon(
+      0 16%,
+      100% 0,
+      100% 74%,
+      59% 74%,
+      59% 95%,
+      71% 96%,
+      71% 100%,
+      29% 100%,
+      29% 96%,
+      50% 95%,
+      50% 75%,
+      0 76%
+    );
+  }
+  [data-furniture-handle='lamp'] {
+    clip-path: polygon(
+      0 0,
+      100% 20%,
+      100% 31%,
+      87% 31%,
+      87% 91%,
+      99% 94%,
+      99% 100%,
+      53% 100%,
+      53% 94%,
+      78% 91%,
+      78% 23%,
+      0 4%
+    );
+  }
 }
 
 @keyframes studio-panel-in {

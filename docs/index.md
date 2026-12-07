@@ -2,7 +2,7 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: uncommitted scaffold @ 2026-12-06 (move to the commit SHA once the scaffold lands) -->
+<!-- verified against: a4dfaba + local furniture facing and layering changes @ 2026-12-07 -->
 
 ## Stack
 
@@ -22,6 +22,31 @@ Single-package repo (no workspaces), `packageManager: pnpm@12.21.0` in the root 
 ├─ docs/               these docs
 └─ AGENTS.md           agent rules (includes the next dev agent-rules block)
 ```
+
+To restore the workspace’s bottom gradient in both Day and Night, remove `hidden` from `.studio-shade` in `src/components/studio/studio-configurator.tsx`.
+
+## Studio desk placement
+
+The desk only slides along the wall. Dropping a catalog desk anywhere on the yellow floor snaps it to the wall at that horizontal position. Both rear foot pads follow the floor-side edge of Pencil’s red guide (`VYVM1` for Day, `l4otb` for Night), keeping the tabletop against the wall even when the pointer moves toward the foreground.
+
+The **outer edge of the left rear foot** stops at the guide’s left end. The left front foot and tabletop can extend past it. The **right tabletop edge** stops at the guide’s right end. If a photo crops an endpoint, that contact stops at the visible room edge instead.
+
+`src/components/studio/desk-placement.ts` records the rear pads in source-image pixels and matches their angle to the wall while keeping the legs vertical. Remeasure the pads if a cutout changes. The preview, release, keyboard movement, and restored setup use the same geometry.
+
+Once a desk is in the room, only the pointer’s horizontal position moves it. The pointer can travel above the wall, across controls, or outside the room; releasing keeps the previewed position. Escape and pointer cancellation restore the previous position, and lifting a second finger does not end the drag.
+
+Selecting another catalog model keeps the current midpoint between the rear feet, clamped only if the replacement would cross a wall stop. Selecting the first desk starts it at the center; dragging a catalog item onto the floor explicitly chooses a position. The studio saves `{ id, t }`, where `t` is that midpoint along the wall; older `x`-based saves are converted and saved depth is ignored. All desk cutouts and furniture assets are trimmed edge-to-edge: the drawn object touches all four canvas edges, so there is no transparent bleed and `art.width` is the visible desk width. Remeasure the calibration points after replacing an asset.
+
+## Room View furniture
+
+- **Chair:** Choose the mesh (`ctSNn`) or upholstered (`hT0rP`) chair, or drag it onto the floor. Its wheels must fit on visible floor and sit a hand’s width from the desk and the foreground ottoman. Moving the desk into that space displaces the chair to a clear spot. Switching chairs keeps the current spot when it fits.
+- **Monitor and Lighting:** The curved monitor (`OufRJ`) and desk lamp (`yPgMC`) require a desk. Click a tile for a default spot or drop it on the top face. The entire stand or lamp base stays inside the four tabletop edges; the screen and arm can overhang. Moving or replacing the desk carries both items with it. Removing the desk also removes its tabletop items.
+- **Facing and layering:** The lamp always draws in front of the monitor. The lamp artwork reaches left, so it mirrors (`scaleX(-1)`) when it stands left of the monitor; the chair artwork faces right, so it mirrors when it stands right of the desk’s midpoint. Both previews mirror live during a drag. How far right the chair can rest is limited by the visible floor strip in front of the desk.
+- Drag a placed item or use the arrow keys (Shift for larger steps). Escape cancels a drag; Delete removes the focused item. Each category also has a Remove button. Reset clears the full setup.
+
+**Scale:** Room View compares the average on-screen width of the available desks with their average catalog width: Oak’s 120–160 cm midpoint and Chalk’s 140 cm both give 140 cm. The chairs use a 72 cm caster span at mid-wall scale and grow up to 18% toward the foreground; the curved monitor uses an 80 cm width at the desk’s wall position. These are visualization dimensions. Short landscape layouts reserve enough space above the tabletop to show the full screen.
+
+The existing desk save can also hold `furniture`, with one `{ id, x, y }` per category. Chair coordinates are relative to the room photo; monitor and lamp coordinates are relative to the usable tabletop. The cutouts live in `public/studio/furniture/`; tabletop corners and the desk’s floor footprint are in `desk-placement.ts`, and the accessory scales and base measurements are in `furniture-placement.ts`. Only desks have catalog prices.
 
 ## Tooling (Vite+ / vp)
 
