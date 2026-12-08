@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vite-plus/test';
 import photos from '@/config/studio/room-photos.json';
-import { StudioBackdrop } from './studio-scene';
+import { StudioBackdrop } from './studio-backdrop';
 
 const load = createRequire(import.meta.url);
 const sharp = createRequire(load.resolve('next/package.json'))('sharp');
