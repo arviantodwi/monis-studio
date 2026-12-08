@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { StudioCart } from '@/components/studio/studio-cart';
+import { StudioCart } from '@/components/studio/cart/studio-cart';
 
 export const metadata: Metadata = {
   title: 'Setup cart',

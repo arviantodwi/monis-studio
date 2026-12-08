@@ -15,4 +15,7 @@ export default defineConfig({
       stylesheet: './src/app/globals.css',
     },
   },
+  test: {
+    include: ['src/**/*.test.{ts,tsx}'],
+  },
 });

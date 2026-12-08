@@ -18,6 +18,12 @@ build/
 # Testing
 /coverage
 
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
 # Environment
 .env
 .env.*
@@ -32,6 +38,13 @@ build/
 
 # Vercel
 .vercel
+
+# Local tooling
+/.openchamber/screenshots/
+
+# Local backups
+*.bak
+*.backup
 
 # Next.js generated types
 next-env.d.ts

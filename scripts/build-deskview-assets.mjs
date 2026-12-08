@@ -58,7 +58,7 @@ if (process.argv.includes('--raw-furniture') && !process.argv.includes('--backgr
 }
 
 const photos = JSON.parse(
-  await readFile(new URL('../src/components/studio/room-photos.json', import.meta.url), 'utf8'),
+  await readFile(new URL('../src/config/studio/room-photos.json', import.meta.url), 'utf8'),
 );
 
 // Paired [Day, original Night] pixels in the 1376 × 768 fills. Across each
