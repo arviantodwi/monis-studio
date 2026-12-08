@@ -2,7 +2,7 @@
 
 Every agent run logs its time here after it completes, adding to the running total. Times are hours and minutes only, in `Xh Ym` format.
 
-**Total time on this project: 12h 40m**
+**Total time on this project: 13h 10m**
 
 | Date       | Added  | Total   | Notes                                                                                                                                                                                                      |
 | ---------- | ------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,3 +50,4 @@ Every agent run logs its time here after it completes, adding to the running tot
 | 2026-12-08 | 0h 50m | 11h 55m | Cleaned all 11 Studio cutouts, opened the lamp cable, caster and monitor gaps, and recalibrated the lamp rim. Checked Day/Night photo composites and verified the optimizer serves the new artwork.        |
 | 2026-12-08 | 0h 15m | 12h 10m | Fixed the empty cart on a second checkout and verified both orders through the compiled app. Simplified the Studio menu and matched the West Studio and Night panel borders.                               |
 | 2026-12-08 | 0h 30m | 12h 40m | Migrated Studio state and persistence from React Context to Jotai atoms and a storage adapter; added atom, provider and consumer regression tests.                                                         |
+| 2026-12-08 | 0h 30m | 13h 10m | Moved Studio config, pure logic, state and hooks out of components, split the configurator by concern, grouped components by feature, and added an architecture guard.                                     |

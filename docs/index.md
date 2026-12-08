@@ -2,14 +2,14 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: 7add71d @ 2026-12-08 -->
+<!-- verified against: 14693ec @ 2026-12-08 -->
 
 ## Stack
 
 - **Next.js 16.5.0** (App Router, Turbopack as bundler, `src/` dir, import alias `@/*` -> `src/*`)
 - **React 19.3.1** with the **React Compiler** on (`reactCompiler: true` in `next.config.ts`, plugin `babel-plugin-react-compiler`)
 - **Tailwind CSS 4.3.5** (v4 CSS-first: single `@import "tailwindcss"` in `src/app/globals.css`, wired through `@tailwindcss/turbopack` in the `turbopack.rules` block of `next.config.ts`; there is no PostCSS config or tailwind config file)
-- **jotai 3.1.0** for Studio state: atoms in `src/components/studio/studio-atoms.ts`, saved setup through the custom storage adapter in `studio-setup-storage.ts`
+- **jotai 3.1.0** for Studio state: atoms in `src/state/studio/atoms.ts`, saved setup through the custom storage adapter in `src/state/studio/setup-storage.ts`
 - **Cache Components** enabled (Next 16 default from CNA): data fetching needs `use cache` / Suspense boundaries per the caching guide
 
 ## Layout
@@ -23,9 +23,15 @@ Single-package repo (no workspaces), `packageManager: pnpm@12.21.0` in the root 
 └─ AGENTS.md           agent rules (includes the next dev agent-rules block)
 ```
 
-To restore the workspace’s bottom gradient in both Day and Night, remove `hidden` from `.studio-shade` in `src/components/studio/studio-scene.tsx`.
+To restore the workspace’s bottom gradient in both Day and Night, remove `hidden` from `.studio-shade` in `src/components/studio/scene/studio-backdrop.tsx`.
 
 In both views, dragging an empty part of the workspace cannot pick up the Day or Night photo, even during a theme transition. Catalog and placed objects have their own drag handles.
+
+## Source architecture
+
+Components are presentational and live under `src/components`, grouped by Studio feature (`cart`, `catalog`, `configurator`, `scene`, `shell`); only `.tsx` files and component tests belong there. Hooks in `src/hooks` own state, effects and event orchestration, `src/lib/studio` holds React-free business logic, `src/state/studio` holds Jotai atoms, storage and React contexts, and `src/config` holds static data and constants.
+
+Imports flow downward only: `app -> components -> hooks -> state/lib -> config`. `src/lib/architecture.test.ts` enforces the component file rule and the import direction.
 
 ## Supported viewport
 
@@ -37,7 +43,7 @@ The site supports viewport widths of 1024 CSS pixels and up. Below 1024px, the r
 
 The desktop Home layout keeps 53.9% of the width for copy and 46.1% for the photo. The 48px gutters, typography, and spacing use the 1024px composition as their base and scale with wider viewports. The asterisk above “Professionalism and attention since 2023” keeps at least 64px of clearance below the Studio CTA row, even in short windows.
 
-The headline's product name cycles Chair → Desk → Monitor → Lamp in `src/components/home/hero-headline.tsx` (client component, Web Animations API). "Signature" and "Find Your" stay put. Each swap: the old name lifts out through the mask (300 ms), the new one rises in from below, overshoots its baseline by 0.2em at 300 ms, then squash-and-stretches once (0.93 → 1.07) around the measured "Signature" baseline, settling at 620 ms. The 2.6 s hold starts after that settle.
+The headline's product name cycles Chair → Desk → Monitor → Lamp in `src/components/home/hero-headline.tsx`, driven by `src/hooks/home/use-hero-headline.ts` with timing in `src/config/home/hero.ts` (client component, Web Animations API). "Signature" and "Find Your" stay put. Each swap: the old name lifts out through the mask (300 ms), the new one rises in from below, overshoots its baseline by 0.2em at 300 ms, then squash-and-stretches once (0.93 → 1.07) around the measured "Signature" baseline, settling at 620 ms. The 2.6 s hold starts after that settle.
 
 A hidden "Monitor" measure reserves the widest word's width, so the buttons below stay in place as the word changes. The headline scales to the width of the copy column to keep "Signature" and the product name on the same line. A zero-size probe marks their shared baseline and sets the squash's `--hero-baseline` transform origin. With reduced motion, the headline stays on "Chair". Screen readers get one stable sentence listing all four products.
 
@@ -45,7 +51,7 @@ A hidden "Monitor" measure reserves the widest word's width, so the buttons belo
 
 `/studio` shows **Preparing your studio** until the saved setup is restored, the workspace fonts are ready, and the images for both lighting modes, both views, and the catalog have decoded. The progress bar counts completed resources. The Monis asterisk turns while loading and stays still with reduced motion.
 
-`src/components/studio/studio-images.ts` supplies the same image paths and responsive sizes to the loader and the scene. `studio-preload.ts` uses Next's `getImageProps` to let the browser select each variant, including the different sizes of catalog and placed furniture. A failed image keeps the workspace hidden; **Retry** loads the missing images, while a failed font needs a page reload.
+`src/config/studio/studio-images.ts` supplies the same image paths and responsive sizes to the loader and the scene. `src/lib/studio/preload.ts` uses Next's `getImageProps` to let the browser select each variant, including the different sizes of catalog and placed furniture. A failed image keeps the workspace hidden; **Retry** loads the missing images, while a failed font needs a page reload.
 
 Room View and Desk View keep their backdrops, original cutouts and shaded furniture mounted together. Switching cameras reveals the prepared scene, including immediately after a drag; the hidden camera cannot receive clicks or keyboard focus. Drag previews use the same decoded sources as placed pieces, and both cameras share the lamp's original image.
 
@@ -55,9 +61,9 @@ Returning from the cart reuses the last complete set. Leaving stops new requests
 
 ## Studio state
 
-The Studio layout owns one Jotai store per visit. `src/components/studio/studio-setup-provider.tsx` creates the `Provider`; `StudioHydration` restores `monis-studio-placed-desk` with `restoreSetup` before it marks `hydratedAtom`, and `StudioRouteTheme` opens a new workspace in Day at `/studio` while leaving the delivery page in its current theme.
+The Studio layout owns one Jotai store per visit. `src/components/studio/shell/studio-setup-provider.tsx` creates the `Provider`; `src/hooks/studio/use-studio-hydration.ts` restores `monis-studio-placed-desk` with `restoreSetup` before it marks `hydratedAtom`, and `src/hooks/studio/use-studio-route-theme.ts` opens a new workspace in Day at `/studio` while leaving the delivery page in its current theme.
 
-`studio-atoms.ts` holds the setup, hydration flag, Day/Night theme, camera view and workspace key. `cartItemsAtom` and `weeklyTotalAtom` derive the cart from the setup. `resetStudioAtom` clears the setup to Room View in Day; `startNewWorkspaceAtom` also clears the setup and view but increments the workspace key and keeps the theme, so the delivery confirmation stays in Night. `studioSetupStorage` serializes with `serializeSetup`, removes the key for an empty setup, normalizes legacy saves, and listens for storage events from other tabs. Workspace and cart read the same atoms, so checkout clears the saved workspace once and the next `/studio` visit starts empty in Room View.
+`src/state/studio/atoms.ts` holds the setup, hydration flag, Day/Night theme, camera view and workspace key. `cartItemsAtom` and `weeklyTotalAtom` derive the cart from the setup. `resetStudioAtom` clears the setup to Room View in Day; `startNewWorkspaceAtom` also clears the setup and view but increments the workspace key and keeps the theme, so the delivery confirmation stays in Night. `studioSetupStorage` in `src/state/studio/setup-storage.ts` serializes with `serializeSetup`, removes the key for an empty setup, normalizes legacy saves, and listens for storage events from other tabs. Workspace and cart read the same atoms, so checkout clears the saved workspace once and the next `/studio` visit starts empty in Room View.
 
 ## Studio controls
 
@@ -89,11 +95,11 @@ In Room View the desk slides along the wall to the horizontal position of the dr
 
 The **outer edge of the left rear foot** stops at the guide’s left end. The left front foot and tabletop can extend past it. The **right tabletop edge** stops at the guide’s right end. If a photo crops an endpoint, that contact stops at the visible room edge instead.
 
-`src/components/studio/desk-placement.ts` records the rear pads in source-image pixels and matches their angle to the wall while keeping the legs vertical. Remeasure the pads if a cutout changes. The preview, release, keyboard movement, and restored setup use the same geometry.
+`src/lib/studio/desk-placement.ts` records the rear pads in source-image pixels and matches their angle to the wall while keeping the legs vertical. Remeasure the pads if a cutout changes. The preview, release, keyboard movement, and restored setup use the same geometry.
 
 Room View and its loader both use `public/studio/room-day.webp` and `public/studio/room-night-aligned.webp`. The blue and amber lighting is part of the Night photograph. The floor outline and the switch hitbox are projected directly from native pixels through the backdrop's bottom-aligned cover fit.
 
-Saved chair coordinates still use the 1352 × 760 Day guide. Its width matches the new photos at `2752 / 1352` scale, with about 5.5 native pixels cropped from each vertical end. `src/components/studio/room-photos.json` holds the guide size, photo sizes, switch bounds and asset paths.
+Saved chair coordinates still use the 1352 × 760 Day guide. Its width matches the new photos at `2752 / 1352` scale, with about 5.5 native pixels cropped from each vertical end. `src/config/studio/room-photos.json` holds the guide size, photo sizes, switch bounds and asset paths.
 
 Once a desk is in the room, only the pointer’s horizontal position moves it. The pointer can travel above the wall, across controls, or outside the room; releasing keeps the previewed position. Escape and pointer cancellation restore the previous position, and lifting a second finger does not end the drag.
 
@@ -101,7 +107,7 @@ Selecting another catalog model keeps the current midpoint between the rear feet
 
 The 11 placed cutouts keep their calibrated canvas sizes in both views. Their antialiased edges are free of the white product-photo background, including the lamp cable loop, chair caster gaps and front monitor's cable opening. The lamp's placement profile follows its cleaned base rim.
 
-When retouching these PNGs in place, bump `cutoutSearch` in `src/components/studio/cutout-source.mjs` so Next’s image optimizer serves fresh variants to returning visitors. Remeasure contact points if the silhouette changes.
+When retouching these PNGs in place, bump `cutoutSearch` in `src/config/studio/cutout-source.mjs` so Next’s image optimizer serves fresh variants to returning visitors. Remeasure contact points if the silhouette changes.
 
 ## Room View furniture
 
@@ -117,14 +123,14 @@ Oak’s 120–160 cm midpoint and Chalk’s 140 cm both give a 140 cm reference 
 
 The monitor and lamp use the scale at the desk's wall position, with calibrated widths of 80 cm and 33.4 cm respectively. The lamp stands about three-quarters as tall as the monitor in both cameras, including at 1024 × 768. These are visualization dimensions.
 
-The existing desk save can also hold `furniture`, with one `{ id, x, y }` per category. Chair coordinates are relative to the room photo; monitor and lamp coordinates are relative to the usable tabletop. The cutouts live in `public/studio/furniture/`; tabletop corners and the desk’s floor footprint are in `desk-placement.ts`, and the accessory scales and base measurements are in `furniture-placement.ts`.
+The existing desk save can also hold `furniture`, with one `{ id, x, y }` per category. Chair coordinates are relative to the room photo; monitor and lamp coordinates are relative to the usable tabletop. The cutouts live in `public/studio/furniture/`; tabletop corners and the desk’s floor footprint are in `src/lib/studio/desk-placement.ts`, and the accessory scales and base measurements are in `src/config/studio/furniture.ts` and `src/lib/studio/furniture-placement.ts`.
 
 ## Desk View
 
 Desk View looks straight at the same setup. Its camera frames the front of the Oak (`g84GZT`) or Chalk (`cpz6A`) desk below the lighting controls, clear of the catalog. The wall is a perspective-corrected crop of the Day or Night room photo: sunlight, blue reflections and the warm night light are photographic, and neither the floor nor the desk feet are in shot.
 
 - **Desk:** Choose or drop a model into the workspace to keep the current wall position, or use the rail-clear default for the first desk. Move it along the wall in Room View. Deleting it from either view also removes its monitor and lamp, leaving the chair.
-- **Tabletop:** The front monitor (`sxbXR`) and the existing lamp share their Room View save. The monitor maps through the four photographed tabletop corners. For the lamp, `tabletop-plane.ts` matches the four stops of its rounded base and the physical center across both views, so an edge or corner placement stays on the same edge or corner after switching views. The lamp mirrors around its base to face the monitor.
+- **Tabletop:** The front monitor (`sxbXR`) and the existing lamp share their Room View save. The monitor maps through the four photographed tabletop corners. For the lamp, `src/lib/studio/tabletop-plane.ts` matches the four stops of its rounded base and the physical center across both views, so an edge or corner placement stays on the same edge or corner after switching views. The lamp mirrors around its base to face the monitor.
 - **Chair:** A selected chair appears in the foreground even when parked across the room or when it is the only item. The back-facing mesh (`RMZWy`) and upholstered (`tMvdt`) cutouts show the upper 55% of the measured backrest (429 of 780 and 416 of 755 source pixels). Their scale comes from the original 72 cm caster span. The chair keeps its side of the desk and mirrors on the right; entering or leaving the view does not change its saved floor spot.
 - **Chair travel:** Dragging or nudging the backrest maps the visible left and right stops to the photographed front corners of the Room View desk. The chair keeps its floor depth where it fits; a blocked corner stops at the nearest horizontal position with caster clearance. A chair parked beyond the desk still appears in frame, and switching views alone does not move it.
 - **Editing:** Click a catalog tile, drag it into the workspace, or move a placed item with the arrow keys. Shift takes a larger step; Escape cancels a drag. Change chair depth in Room View.
@@ -135,7 +141,7 @@ The retouched front artwork and both 1526 × 988 wall textures ship in `public/s
 
 The **Rent cost** card stays 16px inside the bottom-right of the workspace. Expanding **Items** reveals per-item prices above the total and checkout button, which keep their positions. Only the catalog above the card scrolls. Each edge fades in or out over 180 ms as content passes it; with reduced motion, the mask updates immediately. The Items chevron points up when collapsed and down when expanded.
 
-**Checkout setup** opens `/studio/cart`, which lists every placed item and offers Weekly and Monthly pricing. The month is defined as four weeks. All rates are in USD and include VAT; `desk-catalog.ts` and `furniture-placement.ts` store the weekly prices in cents.
+**Checkout setup** opens `/studio/cart`, which lists every placed item and offers Weekly and Monthly pricing. The month is defined as four weeks. All rates are in USD and include VAT; `src/config/studio/desks.ts` and `src/config/studio/furniture.ts` store the weekly prices in cents.
 
 The studio and cart share the existing saved workspace. Removing a cart item also removes it from the workspace; removing a desk with a monitor or lamp asks for confirmation before removing those tabletop items as well. **Edit setup** returns to the studio.
 
