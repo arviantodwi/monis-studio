@@ -46,7 +46,7 @@ import { CatalogRail } from './catalog-rail';
 import { PlacedFurniture } from './room-furniture';
 import { StudioCartPreview } from './studio-cart-preview';
 import { StudioCatalog } from './studio-catalog';
-import { StudioLightContext } from './studio-cutout-shade';
+import { StudioLightContext } from '@/state/studio/studio-light-context';
 import { PlacedDeskPiece, StudioBackdrop, studioLights } from './studio-scene';
 import { StudioTopbar } from './studio-topbar';
 

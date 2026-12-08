@@ -2,27 +2,12 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useAtomValue, useSetAtom } from 'jotai';
-import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRightIcon, ShoppingBagIcon, TruckIcon } from '@/components/icons';
-import type { CartCategory } from '@/config/studio/cart';
+import { cartCategoryLabels, type CartCategory } from '@/config/studio/cart';
 import { rentalPeriods, type RentalPeriod } from '@/config/studio/rental';
-import { formatRent, removeSetupItem, weeklyTotal, type CartItem } from '@/lib/studio/setup';
-import {
-  cartItemsAtom,
-  hydratedAtom,
-  startNewWorkspaceAtom,
-  studioSetupAtom,
-  themeAtom,
-} from '@/state/studio/atoms';
+import { formatRent, type CartItem } from '@/lib/studio/setup';
+import { useCartContents, useStudioCart } from '@/hooks/studio/use-studio-cart';
 import { StudioTopbar } from './studio-topbar';
-
-const categories: Record<CartCategory, string> = {
-  desk: 'Desk',
-  chair: 'Chair',
-  monitor: 'Monitor',
-  lamp: 'Lighting',
-};
 
 const primaryAction =
   'inline-flex min-h-11 items-center justify-center rounded-xl bg-studio-primary px-4 text-sm font-semibold text-studio-primary-ink hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-studio-ink';
@@ -31,25 +16,15 @@ const messagePanel =
   'flex flex-col items-center justify-center rounded-[24px] border border-studio-width-border bg-studio-bar px-8 py-14 text-center';
 
 export function StudioCart() {
-  const items = useAtomValue(cartItemsAtom);
-  const hydrated = useAtomValue(hydratedAtom);
-  const theme = useAtomValue(themeAtom);
-  const setSetup = useSetAtom(studioSetupAtom);
-  const startNewWorkspace = useSetAtom(startNewWorkspaceAtom);
-  const [confirmedPeriod, setConfirmedPeriod] = useState<RentalPeriod | null>(null);
-  const confirmationHeading = useRef<HTMLHeadingElement>(null);
-
-  useLayoutEffect(() => {
-    if (!confirmedPeriod) return;
-    confirmationHeading.current?.focus();
-    // The router can hide this page without unmounting it. Reopen it as a cart.
-    return () => setConfirmedPeriod(null);
-  }, [confirmedPeriod]);
-
-  function confirmRental(period: RentalPeriod) {
-    setConfirmedPeriod(period);
-    startNewWorkspace();
-  }
+  const {
+    items,
+    hydrated,
+    theme,
+    confirmedPeriod,
+    confirmationHeading,
+    confirmRental,
+    removeItem,
+  } = useStudioCart();
 
   return (
     <div
@@ -97,7 +72,7 @@ export function StudioCart() {
           <CartContents
             items={items}
             hydrated={hydrated}
-            onRemove={(category) => setSetup((current) => removeSetupItem(current, category))}
+            onRemove={removeItem}
             onConfirm={confirmRental}
           />
         )}
@@ -117,26 +92,21 @@ function CartContents({
   onRemove: (category: CartCategory) => void;
   onConfirm: (period: RentalPeriod) => void;
 }) {
-  const [period, setPeriod] = useState<RentalPeriod>('week');
-  const [confirmDeskRemoval, setConfirmDeskRemoval] = useState(false);
-  const [update, setUpdate] = useState('');
-  const heading = useRef<HTMLHeadingElement>(null);
-  const deskRemoveButton = useRef<HTMLButtonElement>(null);
-  const total = weeklyTotal(items);
-  const { suffix } = rentalPeriods[period];
-  const dependents = items.filter(({ category }) => category === 'monitor' || category === 'lamp');
-  const itemCount = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
-
-  function remove(item: CartItem) {
-    onRemove(item.category);
-    setConfirmDeskRemoval(false);
-    setUpdate(
-      item.category === 'desk' && dependents.length
-        ? `Removed ${item.name}, along with ${dependents.map((entry) => entry.name).join(' and ')}.`
-        : `Removed ${item.name}.`,
-    );
-    heading.current?.focus();
-  }
+  const {
+    period,
+    setPeriod,
+    confirmDeskRemoval,
+    update,
+    heading,
+    deskRemoveButton,
+    total,
+    suffix,
+    dependents,
+    itemCount,
+    remove,
+    requestRemove,
+    cancelDeskRemoval,
+  } = useCartContents({ items, onRemove });
 
   return (
     <>
@@ -206,7 +176,7 @@ function CartContents({
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="mb-0.5 text-xs text-studio-soft">
-                          {categories[item.category]}
+                          {cartCategoryLabels[item.category]}
                         </p>
                         <h3 className="font-semibold">{item.name}</h3>
                         <p className="mt-0.5 text-xs text-studio-soft">Qty 1</p>
@@ -221,11 +191,7 @@ function CartContents({
                           ref={needsConfirmation ? deskRemoveButton : undefined}
                           aria-label={`Remove ${item.name}`}
                           aria-expanded={needsConfirmation ? confirmDeskRemoval : undefined}
-                          onClick={() =>
-                            needsConfirmation
-                              ? setConfirmDeskRemoval((open) => !open)
-                              : remove(item)
-                          }
+                          onClick={() => requestRemove(item)}
                           className="mt-1 rounded-sm text-xs text-studio-soft underline underline-offset-4 hover:text-studio-ink focus-visible:outline-2"
                         >
                           Remove
@@ -241,10 +207,7 @@ function CartContents({
                         <div className="mt-2 flex items-center gap-3">
                           <button
                             type="button"
-                            onClick={() => {
-                              setConfirmDeskRemoval(false);
-                              deskRemoveButton.current?.focus();
-                            }}
+                            onClick={cancelDeskRemoval}
                             className="rounded-sm px-1 py-1 text-xs font-semibold focus-visible:outline-2"
                           >
                             Cancel

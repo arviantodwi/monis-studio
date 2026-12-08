@@ -1,12 +1,10 @@
 'use client';
 
 import Image, { type ImageProps } from 'next/image';
-import { createContext, useContext } from 'react';
-import { studioImageKey, type StudioImage } from '@/config/studio/studio-images';
-import type { PreparedStudioImages } from '@/lib/studio/preload';
-import { StudioCutoutShade, type Cutout } from './studio-cutout-shade';
-
-export const StudioImagesContext = createContext<PreparedStudioImages | null>(null);
+import type { StudioImage } from '@/config/studio/studio-images';
+import type { Cutout } from '@/lib/studio/cutout-shade';
+import { usePreparedStudioImage } from '@/hooks/studio/use-prepared-studio-image';
+import { StudioCutoutShade } from './studio-cutout-shade';
 
 export function PreparedStudioImage({
   src,
@@ -14,19 +12,9 @@ export function PreparedStudioImage({
   cutout,
   ...props
 }: StudioImage & Omit<ImageProps, 'src' | 'sizes'> & { cutout?: Cutout }) {
-  const images = useContext(StudioImagesContext);
-  const key = studioImageKey({ src, sizes });
-  const decoded = images?.get(key);
-  // The loader pinned src to the exact optimized URL the browser decoded.
+  const { key, decoded, source } = usePreparedStudioImage({ src, sizes });
   // A new artwork gets a new img; resolution upgrades keep the same artwork in place.
-  const image = (
-    <Image
-      key={key}
-      {...props}
-      {...(decoded ? { src: decoded.src, unoptimized: true } : { src, sizes })}
-      decoding="sync"
-    />
-  );
+  const image = <Image key={key} {...props} {...source} decoding="sync" />;
   if (!cutout) return image;
   const shadow =
     cutout.category === 'desk'

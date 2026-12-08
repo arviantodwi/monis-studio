@@ -1,13 +1,10 @@
 import Link from 'next/link';
-import { useAtomValue } from 'jotai';
 import { ChevronDownIcon, ShoppingBagIcon } from '@/components/icons';
 import { formatRent } from '@/lib/studio/setup';
-import { cartItemsAtom, hydratedAtom, weeklyTotalAtom } from '@/state/studio/atoms';
+import { useStudioCartPreview } from '@/hooks/studio/use-studio-cart';
 
 export function StudioCartPreview() {
-  const items = useAtomValue(cartItemsAtom);
-  const total = useAtomValue(weeklyTotalAtom);
-  const hydrated = useAtomValue(hydratedAtom);
+  const { items, total, hydrated } = useStudioCartPreview();
 
   return (
     <section

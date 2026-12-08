@@ -7,10 +7,10 @@ import { furnitureCatalog } from '@/config/studio/furniture';
 import { placedFurnitureImage, studioImageKey, studioImages } from '@/config/studio/studio-images';
 import type { PreparedStudioImages } from '@/lib/studio/preload';
 import { restoreSetup } from '@/lib/studio/setup';
-import { StudioImagesContext } from './prepared-studio-image';
+import { StudioImagesContext } from '@/state/studio/studio-images-context';
 import { PlacedFurniture } from './room-furniture';
 import StudioConfigurator from './studio-configurator';
-import { StudioLightContext } from './studio-cutout-shade';
+import { StudioLightContext } from '@/state/studio/studio-light-context';
 import { StudioSetupProvider } from './studio-setup-provider';
 
 // Supply layout measurements; exercise the real catalog, pointer handlers and saved setup.
