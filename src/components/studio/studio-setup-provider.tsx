@@ -1,16 +1,9 @@
 'use client';
 
-import { Provider, useAtom, useAtomValue, useSetAtom, type Store } from 'jotai';
+import { Provider, useAtomValue, useSetAtom, type Store } from 'jotai';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
-import {
-  hydratedAtom,
-  startNewWorkspaceAtom,
-  studioSetupAtom,
-  themeAtom,
-  viewAtom,
-  workspaceKeyAtom,
-} from './studio-atoms';
+import { hydratedAtom, studioSetupAtom, themeAtom, workspaceKeyAtom } from './studio-atoms';
 import { readStoredSetup } from './studio-setup-storage';
 
 function StudioHydration() {
@@ -49,27 +42,4 @@ export function StudioSetupProvider({ children, store }: { children: ReactNode; 
       {children}
     </Provider>
   );
-}
-
-/**
- * Temporary adapter while the studio consumers move from context to atoms.
- */
-export function useStudioSetup() {
-  const [setup, setSetup] = useAtom(studioSetupAtom);
-  const hydrated = useAtomValue(hydratedAtom);
-  const [theme, setTheme] = useAtom(themeAtom);
-  const [view, setView] = useAtom(viewAtom);
-  const workspaceKey = useAtomValue(workspaceKeyAtom);
-  const resetAfterCheckout = useSetAtom(startNewWorkspaceAtom);
-  return {
-    setup,
-    setSetup,
-    hydrated,
-    theme,
-    setTheme,
-    view,
-    setView,
-    workspaceKey,
-    resetAfterCheckout,
-  };
 }

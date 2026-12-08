@@ -1,14 +1,17 @@
 'use client';
 
 import { useLayoutEffect, useState } from 'react';
+import { useAtomValue } from 'jotai';
 import { StudioImagesContext } from './prepared-studio-image';
 import StudioConfigurator from './studio-configurator';
 import { StudioLoading } from './studio-loading';
 import { watchStudioImages, type StudioProgress } from './studio-preload';
-import { useStudioSetup } from './studio-setup-provider';
+import { hydratedAtom, themeAtom, workspaceKeyAtom } from './studio-atoms';
 
 export function StudioEntry() {
-  const { hydrated, theme, workspaceKey } = useStudioSetup();
+  const hydrated = useAtomValue(hydratedAtom);
+  const theme = useAtomValue(themeAtom);
+  const workspaceKey = useAtomValue(workspaceKeyAtom);
   const [attempt, setAttempt] = useState(0);
   const [progress, setProgress] = useState<StudioProgress>();
 

@@ -2,10 +2,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRightIcon, ShoppingBagIcon, TruckIcon } from '@/components/icons';
 import {
-  cartItems,
   formatRent,
   removeSetupItem,
   rentalPeriods,
@@ -14,7 +14,13 @@ import {
   type CartItem,
   type RentalPeriod,
 } from './studio-setup';
-import { useStudioSetup } from './studio-setup-provider';
+import {
+  cartItemsAtom,
+  hydratedAtom,
+  startNewWorkspaceAtom,
+  studioSetupAtom,
+  themeAtom,
+} from './studio-atoms';
 import { StudioTopbar } from './studio-topbar';
 
 const categories: Record<CartCategory, string> = {
@@ -31,7 +37,11 @@ const messagePanel =
   'flex flex-col items-center justify-center rounded-[24px] border border-studio-width-border bg-studio-bar px-8 py-14 text-center';
 
 export function StudioCart() {
-  const { setup, setSetup, hydrated, theme, resetAfterCheckout } = useStudioSetup();
+  const items = useAtomValue(cartItemsAtom);
+  const hydrated = useAtomValue(hydratedAtom);
+  const theme = useAtomValue(themeAtom);
+  const setSetup = useSetAtom(studioSetupAtom);
+  const startNewWorkspace = useSetAtom(startNewWorkspaceAtom);
   const [confirmedPeriod, setConfirmedPeriod] = useState<RentalPeriod | null>(null);
   const confirmationHeading = useRef<HTMLHeadingElement>(null);
 
@@ -44,7 +54,7 @@ export function StudioCart() {
 
   function confirmRental(period: RentalPeriod) {
     setConfirmedPeriod(period);
-    resetAfterCheckout();
+    startNewWorkspace();
   }
 
   return (
@@ -91,7 +101,7 @@ export function StudioCart() {
           </section>
         ) : (
           <CartContents
-            items={cartItems(setup)}
+            items={items}
             hydrated={hydrated}
             onRemove={(category) => setSetup((current) => removeSetupItem(current, category))}
             onConfirm={confirmRental}

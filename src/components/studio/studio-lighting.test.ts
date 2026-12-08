@@ -1,13 +1,13 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { Provider, createStore } from 'jotai';
 import { expect, it, vi } from 'vite-plus/test';
 import type { RoomSize, Theme } from './desk-placement';
 import StudioConfigurator from './studio-configurator';
+import { hydratedAtom, studioSetupAtom, themeAtom, viewAtom } from './studio-atoms';
 import { emptySetup, restoreSetup, serializeSetup, type StudioSetup } from './studio-setup';
-import { useStudioSetup } from './studio-setup-provider';
 import { useStudioViewport } from './use-studio-viewport';
 
-vi.mock('./studio-setup-provider');
 vi.mock('./use-studio-viewport');
 
 function renderStudio(room: RoomSize, setup: StudioSetup, view: 'room' | 'desk', theme: Theme) {
@@ -21,18 +21,14 @@ function renderStudio(room: RoomSize, setup: StudioSetup, view: 'room' | 'desk',
     controlsRef: { current: null },
     catalogRef: { current: null },
   });
-  vi.mocked(useStudioSetup).mockReturnValue({
-    setup,
-    view,
-    theme,
-    hydrated: true,
-    setSetup: vi.fn(),
-    setTheme: vi.fn(),
-    setView: vi.fn(),
-    workspaceKey: 0,
-    resetAfterCheckout: vi.fn(),
-  });
-  const html = renderToStaticMarkup(createElement(StudioConfigurator));
+  const store = createStore();
+  store.set(studioSetupAtom, setup);
+  store.set(themeAtom, theme);
+  store.set(viewAtom, view);
+  store.set(hydratedAtom, true);
+  const html = renderToStaticMarkup(
+    createElement(Provider, { store }, createElement(StudioConfigurator)),
+  );
   expect(html).toContain(`data-theme="${theme}"`);
   expect(html).toContain(`data-studio-view="${view}"`);
   return html;

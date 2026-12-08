@@ -2,10 +2,13 @@
 import { usePathname } from 'next/navigation';
 import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { createStore } from 'jotai/vanilla';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
+import { studioSetupAtom } from './studio-atoms';
 import { StudioCart } from './studio-cart';
 import { StudioEntry } from './studio-entry';
 import type { StudioProgress } from './studio-preload';
+import { emptySetup } from './studio-setup';
 import { StudioSetupProvider } from './studio-setup-provider';
 
 vi.mock('next/navigation', () => ({ usePathname: vi.fn() }));
@@ -214,4 +217,100 @@ it('checks out the new workspace after confirming a previous rental', async () =
   await act(() => cart.querySelector<HTMLButtonElement>('aside button')!.click());
   expect(cart.querySelector('#delivery-heading')).not.toBeNull();
   expect(localStorage.getItem(storageKey)).toBeNull();
+});
+
+it('restores the workspace setup after a reload', async () => {
+  localStorage.setItem(
+    storageKey,
+    JSON.stringify({
+      id: 'chalk-sit-stand',
+      t: 0.25,
+      furniture: { chair: { id: 'mesh-chair', x: 0.3, y: 0.9 } },
+    }),
+  );
+  const studio = await visit('/studio');
+  expect(studio.querySelector('summary')?.textContent).toBe('Items (2)');
+  expect(studio.querySelector('section[aria-label="Setup cart"]')?.textContent).toContain(
+    'Chalk Sit-Stand',
+  );
+
+  await act(() => root.unmount());
+  root = createRoot(host);
+  const reloaded = await visit('/studio');
+  expect(reloaded.querySelector('summary')?.textContent).toBe('Items (2)');
+  expect(reloaded.querySelector('section[aria-label="Setup cart"]')?.textContent).toContain(
+    'Chalk Sit-Stand',
+  );
+});
+
+it('clears the setup atom and saved placements when confirming payment', async () => {
+  localStorage.setItem(storageKey, JSON.stringify({ id: 'oak-sit-stand', t: 0.5 }));
+  const store = createStore();
+  vi.mocked(usePathname).mockReturnValue('/studio/cart');
+  await act(() =>
+    root.render(
+      <StudioSetupProvider store={store}>
+        <Activity mode="hidden">{workspacePage}</Activity>
+        <Activity mode="visible">{cartPage}</Activity>
+      </StudioSetupProvider>,
+    ),
+  );
+  const cart = host.querySelector<HTMLElement>('[data-route="/studio/cart"]')!;
+  expect(store.get(studioSetupAtom).desk?.id).toBe('oak-sit-stand');
+
+  await act(() => cart.querySelector<HTMLButtonElement>('aside button')!.click());
+  expect(store.get(studioSetupAtom)).toEqual(emptySetup);
+  expect(localStorage.getItem(storageKey)).toBeNull();
+});
+
+it('resets the setup to an empty Room View in Day and closes local controls', async () => {
+  localStorage.setItem(
+    storageKey,
+    JSON.stringify({
+      id: 'oak-sit-stand',
+      t: 0.5,
+      furniture: { chair: { id: 'mesh-chair', x: 0.2, y: 0.97 } },
+    }),
+  );
+  const studio = await visit('/studio');
+  const deskView = [...studio.querySelectorAll<HTMLButtonElement>('header button')].find(
+    (button) => button.textContent === 'Desk View',
+  )!;
+  await act(() => deskView.click());
+  await switchToNight(studio);
+  expect(studio.querySelector('#desk-category')?.getAttribute('aria-expanded')).toBe('true');
+  await act(() => studio.querySelector<HTMLButtonElement>('[aria-label="More options"]')!.click());
+  const reset = [...studio.querySelectorAll<HTMLButtonElement>('#studio-options button')].find(
+    (button) => button.textContent === 'Reset setup',
+  )!;
+  await act(() => reset.click());
+
+  expect(studio.querySelector('[data-theme]')?.getAttribute('data-theme')).toBe('day');
+  expect(studio.querySelector('[data-studio-view]')?.getAttribute('data-studio-view')).toBe('room');
+  expect(studio.querySelector('#desk-category')?.getAttribute('aria-expanded')).toBe('false');
+  expect(studio.querySelector('#studio-options')).toBeNull();
+  expect(studio.querySelector('summary')?.textContent).toBe('Items (0)');
+  expect(localStorage.getItem(storageKey)).toBeNull();
+  expect(studio.querySelector('.studio-toast-in')?.textContent).toBe('Setup reset');
+});
+
+it('updates the cart total when another tab saves a setup', async () => {
+  const studio = await visit('/studio');
+  const card = studio.querySelector('section[aria-label="Setup cart"]')!;
+  expect(card.textContent).toContain('US$0');
+
+  await act(() => {
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: storageKey,
+        newValue: JSON.stringify({
+          id: 'oak-sit-stand',
+          t: 0.5,
+          furniture: { chair: { id: 'mesh-chair', x: 0.2, y: 0.9 } },
+        }),
+      }),
+    );
+  });
+  expect(card.textContent).toContain('US$46');
+  expect(studio.querySelector('summary')?.textContent).toBe('Items (2)');
 });

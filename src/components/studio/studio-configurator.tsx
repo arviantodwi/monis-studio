@@ -1,5 +1,6 @@
 'use client';
 
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { MoreVerticalIcon, MoonIcon, SunIcon } from '@/components/icons';
 import {
@@ -28,13 +29,19 @@ import {
 } from './furniture-placement';
 import { deskViewFrame, deskViewSurface, frontDeskGeometry } from './desk-view-placement';
 import { PlacedFurniture } from './room-furniture';
+import {
+  hydratedAtom,
+  resetStudioAtom,
+  studioSetupAtom,
+  themeAtom,
+  viewAtom,
+} from './studio-atoms';
 import { StudioCartPreview } from './studio-cart-preview';
 import { StudioCatalog, type CatalogProduct } from './studio-catalog';
 import { StudioLightContext } from './studio-cutout-shade';
 import { placedDeskImage } from './studio-images';
 import { PlacedDeskPiece, StudioBackdrop, studioLights } from './studio-scene';
-import { emptySetup, removeSetupItem, type CartCategory } from './studio-setup';
-import { useStudioSetup } from './studio-setup-provider';
+import { removeSetupItem, type CartCategory } from './studio-setup';
 import { StudioTopbar } from './studio-topbar';
 import { useStudioViewport } from './use-studio-viewport';
 
@@ -92,7 +99,11 @@ function movePreview(
 }
 
 export default function StudioConfigurator() {
-  const { setup, setSetup, hydrated, theme, setTheme, view, setView } = useStudioSetup();
+  const [setup, setSetup] = useAtom(studioSetupAtom);
+  const [theme, setTheme] = useAtom(themeAtom);
+  const [view, setView] = useAtom(viewAtom);
+  const hydrated = useAtomValue(hydratedAtom);
+  const resetStudio = useSetAtom(resetStudioAtom);
   const { desk: placed, furniture } = setup;
   const [openCategory, setOpenCategory] = useState<CartCategory | null>(null);
   const studioRef = useRef<HTMLDivElement>(null);
@@ -569,10 +580,8 @@ export default function StudioConfigurator() {
 
   function resetSetup() {
     if (!hydrated || dragRef.current) return;
-    setView('room');
+    resetStudio();
     setOpenCategory(null);
-    setSetup(emptySetup);
-    setTheme('day');
     setMoreOpen(false);
     showToast('Setup reset');
   }
