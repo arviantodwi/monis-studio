@@ -2,7 +2,7 @@
 
 The Home page is the marketing entry point and the way into the Studio. Read [architecture.md](architecture.md) for the stack.
 
-<!-- verified against: 5b7c6d1 @ 2026-12-08 -->
+<!-- verified against: 4cd3d5d @ 2026-12-08 -->
 
 [Catalog](https://www.monis.rent/), [Delivery](https://www.monis.rent/delivery-fee), [About](https://www.monis.rent/mission), and [Browse the legacy catalog](https://www.monis.rent/products) open in a new tab. The **Cart** button uses the Studio shopping bag icon and opens `/studio/cart`.
 

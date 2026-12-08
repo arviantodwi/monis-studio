@@ -2,7 +2,7 @@
 
 Vitest covers unit behavior and Playwright covers the committed end-to-end flows. Tooling details live in [tooling.md](tooling.md).
 
-<!-- verified against: be386d0 @ 2026-12-08 -->
+<!-- verified against: 4cd3d5d @ 2026-12-08 -->
 
 ## Vitest
 
