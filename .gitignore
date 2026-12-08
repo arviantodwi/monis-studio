@@ -33,5 +33,12 @@ build/
 # Vercel
 .vercel
 
+# Local tooling
+/.openchamber/screenshots/
+
+# Local backups
+*.bak
+*.backup
+
 # Next.js generated types
 next-env.d.ts
