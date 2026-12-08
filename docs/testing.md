@@ -2,7 +2,7 @@
 
 Vitest covers unit behavior and Playwright covers the committed end-to-end flows. Tooling details live in [tooling.md](tooling.md).
 
-<!-- verified against: be386d0 @ 2026-12-08 -->
+<!-- verified against: 4cd3d5d @ 2026-12-08 -->
 
 ## Vitest
 
@@ -39,7 +39,7 @@ Coverage:
 - **Desk View:** camera switch, chair travel, tabletop items, and desk deletion.
 - **Cart:** item list, weekly and monthly totals, removal confirmation, checkout, delivery page, new empty workspace, and Night theme persistence.
 - **Storage:** reload restore, cross-tab storage events, and checkout clearing the saved key.
-- **Viewport:** supported 1024 and 1440 layouts, plus the unsupported notice below 1024.
+- **Viewport:** supported 1024 and 1440 layouts, large screens up to 3440 wide without vertical overflow, plus the unsupported notice below 1024.
 - **Motion:** one smoke test with reduced motion disabled for the hero headline.
 
 Debugging:
