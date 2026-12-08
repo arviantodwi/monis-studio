@@ -1,4 +1,4 @@
-import { StudioLoading } from '@/components/studio/studio-loading';
+import { StudioLoading } from '@/components/studio/shell/studio-loading';
 
 export default function Loading() {
   return <StudioLoading />;

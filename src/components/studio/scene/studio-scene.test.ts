@@ -17,7 +17,7 @@ it('lets the scene show through the lamp cable, twin casters and monitor stand',
     ['furniture/upholstered-chair.png', 293, 841, 311, 844],
     ['deskview/curved-monitor.png', 394, 409, 410, 416],
   ] as const) {
-    const url = new URL(`../../../public/studio/${file}`, import.meta.url);
+    const url = new URL(`../../../../public/studio/${file}`, import.meta.url);
     const { data, info }: { data: Buffer; info: { width: number } } = await sharp(
       fileURLToPath(url),
     )
@@ -59,9 +59,9 @@ it('keeps the photographed doorway, wall, floor and ottoman on the Day landmarks
     { name: 'switch plate', x: 2294, y: 798, axis: 'x', radius: 14 },
   ];
   for (const theme of ['day', 'night'] as const) {
-    const wall = new URL(`../../../public${photos[theme].wall}`, import.meta.url);
+    const wall = new URL(`../../../../public${photos[theme].wall}`, import.meta.url);
     expect(await sharp(fileURLToPath(wall)).metadata()).toMatchObject(photos.wallNative);
-    const file = new URL(`../../../public${photos[theme].room}`, import.meta.url);
+    const file = new URL(`../../../../public${photos[theme].room}`, import.meta.url);
     const { data, info }: { data: Buffer; info: { width: number; height: number } } = await sharp(
       fileURLToPath(file),
     )

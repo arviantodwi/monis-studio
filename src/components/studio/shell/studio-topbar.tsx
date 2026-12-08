@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { Theme } from '@/config/studio/studio-images';
 import { studioLogo } from '@/config/studio/studio-images';
-import { PreparedStudioImage } from './prepared-studio-image';
+import { PreparedStudioImage } from '../scene/prepared-studio-image';
 
 type LogoProps = { theme: Theme; logoHref: '/' | '/studio' };
 

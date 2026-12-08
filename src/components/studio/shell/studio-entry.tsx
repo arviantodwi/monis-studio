@@ -2,7 +2,7 @@
 
 import { StudioImagesContext } from '@/state/studio/studio-images-context';
 import { useStudioEntry } from '@/hooks/studio/use-studio-entry';
-import StudioConfigurator from './studio-configurator';
+import StudioConfigurator from '../configurator/studio-configurator';
 import { StudioLoading } from './studio-loading';
 
 export function StudioEntry() {

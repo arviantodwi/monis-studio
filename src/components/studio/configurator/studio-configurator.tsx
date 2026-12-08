@@ -1,11 +1,11 @@
 'use client';
 
 import { useStudioConfigurator } from '@/hooks/studio/use-studio-configurator';
-import { FloatingCatalogPhoto } from './catalog-drag-photo';
+import { FloatingCatalogPhoto } from '../catalog/catalog-drag-photo';
 import { StudioMenu } from './studio-menu';
 import { StudioRoom } from './studio-room';
 import { StudioToast } from './studio-toast';
-import { StudioTopbar } from './studio-topbar';
+import { StudioTopbar } from '../shell/studio-topbar';
 
 export default function StudioConfigurator() {
   const studio = useStudioConfigurator();

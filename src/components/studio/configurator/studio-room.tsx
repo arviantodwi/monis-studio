@@ -1,9 +1,9 @@
 import type { StudioConfiguratorState } from '@/hooks/studio/use-studio-configurator';
-import { CatalogRail } from './catalog-rail';
-import { StudioCartPreview } from './studio-cart-preview';
-import { StudioCatalog } from './studio-catalog';
+import { CatalogRail } from '../catalog/catalog-rail';
+import { StudioCartPreview } from '../cart/studio-cart-preview';
+import { StudioCatalog } from '../catalog/studio-catalog';
 import { StudioControls } from './studio-controls';
-import { StudioScene } from './studio-scene';
+import { StudioScene } from '../scene/studio-scene';
 
 export function StudioRoom({ studio }: { studio: StudioConfiguratorState }) {
   const { scene } = studio;

@@ -6,7 +6,7 @@ import type { FurniturePose } from '@/lib/studio/furniture-placement';
 import type { StudioCameraScene, WallSwitch } from '@/lib/studio/scene';
 import { StudioLightContext } from '@/state/studio/studio-light-context';
 import { PlacedDeskPiece } from './placed-desk-piece';
-import { PlacedFurniture } from './room-furniture';
+import { PlacedFurniture } from './placed-furniture';
 import { StudioBackdrop } from './studio-backdrop';
 
 type StudioSceneProps = {

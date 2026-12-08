@@ -8,8 +8,8 @@ import type { StudioProgress } from '@/lib/studio/preload';
 import { emptySetup } from '@/lib/studio/setup';
 import { studioSetupAtom } from '@/state/studio/atoms';
 import { StudioCart } from './studio-cart';
-import { StudioEntry } from './studio-entry';
-import { StudioSetupProvider } from './studio-setup-provider';
+import { StudioEntry } from '../shell/studio-entry';
+import { StudioSetupProvider } from '../shell/studio-setup-provider';
 
 vi.mock('next/navigation', () => ({ usePathname: vi.fn() }));
 vi.mock('@/lib/studio/preload', () => ({

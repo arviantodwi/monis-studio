@@ -10,7 +10,7 @@ import { StudioEntry } from './studio-entry';
 
 const mocks = vi.hoisted(() => ({ configuratorRenders: 0 }));
 
-vi.mock('./studio-configurator', () => ({
+vi.mock('../configurator/studio-configurator', () => ({
   default: () => {
     mocks.configuratorRenders += 1;
     return createElement('div', { 'data-configurator': '' });

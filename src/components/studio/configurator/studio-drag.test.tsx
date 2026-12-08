@@ -8,10 +8,10 @@ import { placedFurnitureImage, studioImageKey, studioImages } from '@/config/stu
 import type { PreparedStudioImages } from '@/lib/studio/preload';
 import { restoreSetup } from '@/lib/studio/setup';
 import { StudioImagesContext } from '@/state/studio/studio-images-context';
-import { PlacedFurniture } from './room-furniture';
+import { PlacedFurniture } from '../scene/placed-furniture';
 import StudioConfigurator from './studio-configurator';
 import { StudioLightContext } from '@/state/studio/studio-light-context';
-import { StudioSetupProvider } from './studio-setup-provider';
+import { StudioSetupProvider } from '../shell/studio-setup-provider';
 
 // Supply layout measurements; exercise the real catalog, pointer handlers and saved setup.
 vi.mock('@/hooks/studio/use-studio-viewport', () => ({

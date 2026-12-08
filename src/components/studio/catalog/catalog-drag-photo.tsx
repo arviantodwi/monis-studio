@@ -1,5 +1,5 @@
 import type { CatalogPhotoPreview } from '@/lib/studio/drag';
-import { CatalogProductImage } from './studio-catalog';
+import { CatalogProductImage } from './catalog-product-image';
 
 export function FloatingCatalogPhoto({
   preview: { grab, point },
