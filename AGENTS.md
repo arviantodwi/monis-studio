@@ -1,6 +1,8 @@
 ## Project docs (web app)
 
-The web app's docs live at `docs/`, with `docs/index.md` as the entry point. Before working on the web app, read `docs/index.md`; when your changes touch anything documented there, update the docs in the same task and move their `verified against` comment to the new commit SHA and date.
+Docs belong to their own scope. This repo is a single Next.js app, so `docs/` at the repo root is the only docs root. Before working in the repo, read `docs/index.md`; when your changes touch a documented topic, update that topic file in the same task and move its `verified against` comment to the new commit SHA and date. Do not create nested package docs or edit docs outside `docs/`.
+
+Docs use progressive disclosure: `docs/index.md` is the short map, not the manual. Put one concern per topic file under `docs/` or `docs/studio/`, link it from the index, and do not duplicate detail across docs.
 
 ## Work time log
 

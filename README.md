@@ -68,7 +68,7 @@ The first `vp check` in a fresh clone needs `.next/types`. Run `pnpm build` befo
 
 If you are an agent working on this repo, read [AGENTS.md](AGENTS.md) first. It contains the project rules, tooling, commit policy, and browser verification rules.
 
-Then read [docs/index.md](docs/index.md). It is the map of the app: stack, structure, Studio behavior, placement math, cart flow, and the checks to run after a change.
+Then read [docs/index.md](docs/index.md). It is the short map of the app; follow the topic doc for the area you change, whether that is the Studio, the cart, the tooling, or the tests.
 
 ## Why Jotai
 
@@ -78,7 +78,7 @@ For this project, Redux would add more structure than I need. Zustand would also
 
 ## Why pen.dev
 
-I used pen.dev as the design tool. It is fully agentic, and it is becoming a significant Figma replacement for design work. The built-in support for design -> code -> test is the part I find irreplaceable. I can keep the design source and the implementation close, instead of translating a static design by hand.
+I used pen.dev as the design tool. It is fully agentic, and it is becoming a significant Figma replacement for design work. The built-in support for `design -> code -> visual test` (they called it "Spacetime") is the part I find irreplaceable. I can keep the design source and the implementation close, instead of translating a static design by hand.
 
 For this project, that meant I could move from a design change to the component and its test without a separate handoff step.
 
