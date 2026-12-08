@@ -2,13 +2,14 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Provider, createStore } from 'jotai';
 import { expect, it, vi } from 'vite-plus/test';
-import type { RoomSize, Theme } from './desk-placement';
+import type { RoomSize } from '@/config/studio/desk-cutouts';
+import type { Theme } from '@/config/studio/studio-images';
+import { useStudioViewport } from '@/hooks/studio/use-studio-viewport';
+import { emptySetup, restoreSetup, serializeSetup, type StudioSetup } from '@/lib/studio/setup';
+import { hydratedAtom, studioSetupAtom, themeAtom, viewAtom } from '@/state/studio/atoms';
 import StudioConfigurator from './studio-configurator';
-import { hydratedAtom, studioSetupAtom, themeAtom, viewAtom } from './studio-atoms';
-import { emptySetup, restoreSetup, serializeSetup, type StudioSetup } from './studio-setup';
-import { useStudioViewport } from './use-studio-viewport';
 
-vi.mock('./use-studio-viewport');
+vi.mock('@/hooks/studio/use-studio-viewport');
 
 function renderStudio(room: RoomSize, setup: StudioSetup, view: 'room' | 'desk', theme: Theme) {
   vi.mocked(useStudioViewport).mockReturnValue({

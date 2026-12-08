@@ -3,18 +3,18 @@ import { readFileSync } from 'node:fs';
 import { act, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
-import { furnitureCatalog } from './furniture-placement';
+import { furnitureCatalog } from '@/config/studio/furniture';
+import { placedFurnitureImage, studioImageKey, studioImages } from '@/config/studio/studio-images';
+import type { PreparedStudioImages } from '@/lib/studio/preload';
+import { restoreSetup } from '@/lib/studio/setup';
 import { StudioImagesContext } from './prepared-studio-image';
 import { PlacedFurniture } from './room-furniture';
 import StudioConfigurator from './studio-configurator';
 import { StudioLightContext } from './studio-cutout-shade';
-import { placedFurnitureImage, studioImageKey, studioImages } from './studio-images';
-import type { PreparedStudioImages } from './studio-preload';
-import { restoreSetup } from './studio-setup';
 import { StudioSetupProvider } from './studio-setup-provider';
 
 // Supply layout measurements; exercise the real catalog, pointer handlers and saved setup.
-vi.mock('./use-studio-viewport', () => ({
+vi.mock('@/hooks/studio/use-studio-viewport', () => ({
   useStudioViewport: () => ({
     roomRef: useRef(null),
     controlsRef: useRef(null),

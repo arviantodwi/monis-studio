@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { beforeAll, expect, it } from 'vite-plus/test';
-import { createRoomFloor, createWallPlacement, deskCutouts, type Point } from './desk-placement';
+import { deskCutouts, type Point } from '@/config/studio/desk-cutouts';
+import { furnitureCatalog } from '@/config/studio/furniture';
+import { createRoomFloor, createWallPlacement } from './desk-placement';
 import { deskViewFrame, deskViewSurface, frontDeskGeometry } from './desk-view-placement';
 import {
-  furnitureCatalog,
   roomTabletopSurface,
   type FurniturePose,
   type FurnitureSurface,

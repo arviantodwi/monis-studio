@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { AsteriskIcon } from '../icons';
-import type { Theme } from './desk-placement';
-import type { StudioProgress } from './studio-preload';
+import type { StudioProgress } from '@/lib/studio/preload';
+import { AsteriskIcon } from '@/components/icons';
+import type { Theme } from '@/config/studio/studio-images';
 
 export function StudioLoading({
   progress,

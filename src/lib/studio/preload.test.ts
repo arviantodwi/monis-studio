@@ -1,7 +1,7 @@
 import { getImageProps } from 'next/image';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
-import { backdropImage, studioImageKey } from './studio-images';
-import type { PreparedStudioImages, StudioProgress } from './studio-preload';
+import { backdropImage, studioImageKey } from '@/config/studio/studio-images';
+import type { PreparedStudioImages, StudioProgress } from './preload';
 
 function browser(width: number) {
   const density = new EventTarget();
@@ -50,7 +50,7 @@ afterEach(() => {
 
 it('waits for a delayed Desk View wall to decode, retries only the failure, and reuses a ready scene', async () => {
   const { decode, fonts } = browser(1440);
-  const { prepareStudio } = await import('./studio-preload');
+  const { prepareStudio } = await import('./preload');
   const wall = getImageProps({
     ...backdropImage('night', true),
     fill: true,
@@ -93,7 +93,7 @@ it('waits for a delayed Desk View wall to decode, retries only the failure, and 
 
 it('holds the workspace for its fonts and offers a fresh document for a failed font face', async () => {
   const { fonts } = browser(1280);
-  const { prepareStudio } = await import('./studio-preload');
+  const { prepareStudio } = await import('./preload');
   const delayed = Promise.withResolvers<FontFace[]>();
   fonts.mockReturnValue(delayed.promise);
   const report = vi.fn<(progress: StudioProgress) => void>();
@@ -111,7 +111,7 @@ it('holds the workspace for its fonts and offers a fresh document for a failed f
 it('keeps the prepared artwork across a failed resolution upgrade and publishes the retry together', async () => {
   vi.useFakeTimers();
   const { viewport, density, decode } = browser(1024);
-  const { watchStudioImages } = await import('./studio-preload');
+  const { watchStudioImages } = await import('./preload');
   const wall = backdropImage('day', true);
   const props = getImageProps({ ...wall, fill: true, alt: '' }).props;
   const candidates = props.srcSet!.split(', ').map((entry) => entry.split(' ')[0]);
@@ -175,7 +175,7 @@ it('keeps the prepared artwork across a failed resolution upgrade and publishes 
 
 it('skips narrow screens and stops scheduling work when navigation abandons the workspace', async () => {
   const { viewport, decode, fonts } = browser(1023);
-  const { prepareStudio } = await import('./studio-preload');
+  const { prepareStudio } = await import('./preload');
   const controller = new AbortController();
   const report = vi.fn<(progress: StudioProgress) => void>();
   await prepareStudio(controller.signal, report);

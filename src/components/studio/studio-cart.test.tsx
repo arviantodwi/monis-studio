@@ -4,15 +4,15 @@ import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { createStore } from 'jotai/vanilla';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
-import { studioSetupAtom } from './studio-atoms';
+import type { StudioProgress } from '@/lib/studio/preload';
+import { emptySetup } from '@/lib/studio/setup';
+import { studioSetupAtom } from '@/state/studio/atoms';
 import { StudioCart } from './studio-cart';
 import { StudioEntry } from './studio-entry';
-import type { StudioProgress } from './studio-preload';
-import { emptySetup } from './studio-setup';
 import { StudioSetupProvider } from './studio-setup-provider';
 
 vi.mock('next/navigation', () => ({ usePathname: vi.fn() }));
-vi.mock('./studio-preload', () => ({
+vi.mock('@/lib/studio/preload', () => ({
   watchStudioImages(report: (progress: StudioProgress) => void) {
     report({ status: 'ready', ready: 1, total: 1, viewport: 'test', images: new Map() });
     return vi.fn();

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { desktopQuery } from '../desktop-viewport';
-import type { RoomSize } from './desk-placement';
+import type { RoomSize } from '@/config/studio/desk-cutouts';
+import { desktopQuery } from '@/config/viewport';
 
 type StudioViewport = {
   room: RoomSize;

@@ -1,5 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useRef } from 'react';
-import type { CartCategory } from './studio-setup';
+import type { CartCategory } from '@/config/studio/cart';
 
 export const StudioLightContext = createContext<{ windowX: number; amberX: number } | null>(null);
 export type Cutout = { category: CartCategory; left: number; width: number; flipped?: boolean };

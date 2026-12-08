@@ -9,7 +9,7 @@ import {
   serializeSetup,
   weeklyTotal,
   type StudioSetup,
-} from './studio-setup';
+} from './setup';
 
 const fullSetup = {
   desk: { id: 'oak-sit-stand', t: 0.64 },

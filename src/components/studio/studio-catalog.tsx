@@ -5,13 +5,13 @@ import {
   LampDeskIcon,
   MonitorIcon,
 } from '@/components/icons';
-import { desks, type Desk } from './desk-catalog';
-import { furnitureCatalog, furnitureImage, type FurnitureItem } from './furniture-placement';
+import type { CartCategory } from '@/config/studio/cart';
+import { desks } from '@/config/studio/desks';
+import { furnitureCatalog, furnitureImage } from '@/config/studio/furniture';
+import { catalogImage } from '@/config/studio/studio-images';
+import type { CatalogProduct } from '@/lib/studio/catalog';
+import { formatRent, type StudioSetup } from '@/lib/studio/setup';
 import { PreparedStudioImage } from './prepared-studio-image';
-import { catalogImage } from './studio-images';
-import { formatRent, type CartCategory, type StudioSetup } from './studio-setup';
-
-export type CatalogProduct = Desk | FurnitureItem;
 
 const categories = [
   { id: 'desk', title: 'Desk', subtitle: 'Solid oak, sits or stands', Icon: DeskIcon },

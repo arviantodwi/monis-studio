@@ -1,4 +1,4 @@
-import { emptySetup, restoreSetup, serializeSetup, type StudioSetup } from './studio-setup';
+import { emptySetup, restoreSetup, serializeSetup, type StudioSetup } from '@/lib/studio/setup';
 
 export const STUDIO_STORAGE_KEY = 'monis-studio-placed-desk';
 

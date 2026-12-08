@@ -3,6 +3,37 @@
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { MoreVerticalIcon, MoonIcon, SunIcon } from '@/components/icons';
+import type { CartCategory } from '@/config/studio/cart';
+import { availableDeskCutouts, type AvailableDesk, type Desk } from '@/config/studio/desks';
+import { furnitureCatalog, type FurnitureItem } from '@/config/studio/furniture';
+import { placedDeskImage } from '@/config/studio/studio-images';
+import { availableDesk, type CatalogProduct } from '@/lib/studio/catalog';
+import {
+  createRoomFloor,
+  createWallPlacement,
+  wallSwitchBounds,
+  type Point,
+} from '@/lib/studio/desk-placement';
+import {
+  deskViewFrame,
+  deskViewSurface,
+  frontDeskGeometry,
+} from '@/lib/studio/desk-view-placement';
+import {
+  facesAway,
+  furnitureSurface,
+  type FurniturePose,
+  type SupportingDesk,
+} from '@/lib/studio/furniture-placement';
+import { removeSetupItem } from '@/lib/studio/setup';
+import {
+  hydratedAtom,
+  resetStudioAtom,
+  studioSetupAtom,
+  themeAtom,
+  viewAtom,
+} from '@/state/studio/atoms';
+import { useStudioViewport } from '@/hooks/studio/use-studio-viewport';
 import {
   catalogDropAreas,
   FloatingCatalogPhoto,
@@ -12,38 +43,12 @@ import {
   type CatalogPhotoPreview,
 } from './catalog-drag-photo';
 import { CatalogRail } from './catalog-rail';
-import { availableDesk, availableDeskCutouts, type AvailableDesk, type Desk } from './desk-catalog';
-import {
-  createRoomFloor,
-  createWallPlacement,
-  wallSwitchBounds,
-  type Point,
-} from './desk-placement';
-import {
-  facesAway,
-  furnitureCatalog,
-  furnitureSurface,
-  type FurnitureItem,
-  type FurniturePose,
-  type SupportingDesk,
-} from './furniture-placement';
-import { deskViewFrame, deskViewSurface, frontDeskGeometry } from './desk-view-placement';
 import { PlacedFurniture } from './room-furniture';
-import {
-  hydratedAtom,
-  resetStudioAtom,
-  studioSetupAtom,
-  themeAtom,
-  viewAtom,
-} from './studio-atoms';
 import { StudioCartPreview } from './studio-cart-preview';
-import { StudioCatalog, type CatalogProduct } from './studio-catalog';
+import { StudioCatalog } from './studio-catalog';
 import { StudioLightContext } from './studio-cutout-shade';
-import { placedDeskImage } from './studio-images';
 import { PlacedDeskPiece, StudioBackdrop, studioLights } from './studio-scene';
-import { removeSetupItem, type CartCategory } from './studio-setup';
 import { StudioTopbar } from './studio-topbar';
-import { useStudioViewport } from './use-studio-viewport';
 
 type DragSubject =
   | { kind: 'desk'; desk: AvailableDesk; grabX?: number }

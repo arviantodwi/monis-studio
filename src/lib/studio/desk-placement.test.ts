@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { createRoomFloor, createWallPlacement, deskCutouts } from './desk-placement';
+import { deskCutouts } from '@/config/studio/desk-cutouts';
+import { createRoomFloor, createWallPlacement } from './desk-placement';
 
 // The wall/floor seam in the updated photos at half native resolution.
 const floor = { left: 504.5, right: 1097, top: 586, step: 676.5 };

@@ -1,5 +1,6 @@
-import type { Point } from './desk-placement';
-import { CatalogProductImage, type CatalogProduct } from './studio-catalog';
+import type { Point } from '@/config/studio/desk-cutouts';
+import type { CatalogProduct } from '@/lib/studio/catalog';
+import { CatalogProductImage } from './studio-catalog';
 
 const restoreAnimationId = 'studio-photo-restore';
 

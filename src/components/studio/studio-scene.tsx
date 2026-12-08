@@ -1,13 +1,8 @@
-import { CloseIcon } from '../icons';
-import {
-  backdropPosition,
-  fitStudioPhoto,
-  type DeskGeometry,
-  type RoomSize,
-  type Theme,
-} from './desk-placement';
+import { CloseIcon } from '@/components/icons';
+import type { DeskGeometry, RoomSize } from '@/config/studio/desk-cutouts';
+import { backdropImage, type StudioImage, type Theme } from '@/config/studio/studio-images';
+import { backdropPosition, fitStudioPhoto } from '@/lib/studio/desk-placement';
 import { PreparedStudioImage } from './prepared-studio-image';
-import { backdropImage, type StudioImage } from './studio-images';
 
 export function studioLights(room: RoomSize, deskView: boolean, wide: boolean) {
   const photo = fitStudioPhoto(room, deskView, wide);

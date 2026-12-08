@@ -2,9 +2,9 @@
 
 import Image, { type ImageProps } from 'next/image';
 import { createContext, useContext } from 'react';
+import { studioImageKey, type StudioImage } from '@/config/studio/studio-images';
+import type { PreparedStudioImages } from '@/lib/studio/preload';
 import { StudioCutoutShade, type Cutout } from './studio-cutout-shade';
-import { studioImageKey, type StudioImage } from './studio-images';
-import type { PreparedStudioImages } from './studio-preload';
 
 export const StudioImagesContext = createContext<PreparedStudioImages | null>(null);
 

@@ -1,7 +1,8 @@
 import { CloseIcon } from '@/components/icons';
-import type { FurnitureItem, FurniturePose } from './furniture-placement';
+import { placedFurnitureImage } from '@/config/studio/studio-images';
+import type { FurnitureItem } from '@/config/studio/furniture';
+import type { FurniturePose } from '@/lib/studio/furniture-placement';
 import { PreparedStudioImage } from './prepared-studio-image';
-import { placedFurnitureImage } from './studio-images';
 
 type GrabFurniture = (event: React.PointerEvent<HTMLElement>, item: FurnitureItem) => void;
 type RemoveFurniture = (item: FurnitureItem) => void;

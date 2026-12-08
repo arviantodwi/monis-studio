@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { useAtomValue } from 'jotai';
 import { ChevronDownIcon, ShoppingBagIcon } from '@/components/icons';
-import { formatRent } from './studio-setup';
-import { cartItemsAtom, hydratedAtom, weeklyTotalAtom } from './studio-atoms';
+import { formatRent } from '@/lib/studio/setup';
+import { cartItemsAtom, hydratedAtom, weeklyTotalAtom } from '@/state/studio/atoms';
 
 export function StudioCartPreview() {
   const items = useAtomValue(cartItemsAtom);

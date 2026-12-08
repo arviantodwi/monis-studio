@@ -6,11 +6,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { useAtom, useAtomValue } from 'jotai';
 import { createStore } from 'jotai/vanilla';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
-import { hydratedAtom, studioSetupAtom } from './studio-atoms';
+import { emptySetup, restoreSetup, serializeSetup, type StudioSetup } from '@/lib/studio/setup';
+import { hydratedAtom, studioSetupAtom } from '@/state/studio/atoms';
+import { STUDIO_STORAGE_KEY } from '@/state/studio/setup-storage';
 import { StudioEntry } from './studio-entry';
 import { StudioSetupProvider } from './studio-setup-provider';
-import { emptySetup, restoreSetup, serializeSetup, type StudioSetup } from './studio-setup';
-import { STUDIO_STORAGE_KEY } from './studio-setup-storage';
 
 vi.mock('next/navigation', () => ({ usePathname: vi.fn(() => '/studio') }));
 

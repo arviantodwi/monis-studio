@@ -1,6 +1,6 @@
 import { getImageProps } from 'next/image';
-import { desktopQuery } from '../desktop-viewport';
-import { studioImages, type StudioImage } from './studio-images';
+import { studioImages, type StudioImage } from '@/config/studio/studio-images';
+import { desktopQuery } from '@/config/viewport';
 
 export type PreparedStudioImages = ReadonlyMap<string, HTMLImageElement | null>;
 

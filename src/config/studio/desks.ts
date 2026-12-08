@@ -1,4 +1,4 @@
-import { deskCutouts } from './desk-placement';
+import { deskCutouts } from './desk-cutouts';
 
 export const desks = [
   {
@@ -40,7 +40,3 @@ export const desks = [
 export type Desk = (typeof desks)[number];
 export type AvailableDesk = Extract<Desk, { available: true }>;
 export const availableDeskCutouts = desks.flatMap((desk) => (desk.available ? [desk.art] : []));
-
-export function availableDesk(id: unknown) {
-  return desks.find((desk): desk is AvailableDesk => desk.available && desk.id === id);
-}

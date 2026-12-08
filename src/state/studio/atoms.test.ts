@@ -14,9 +14,9 @@ import {
   viewAtom,
   weeklyTotalAtom,
   workspaceKeyAtom,
-} from './studio-atoms';
-import { emptySetup, serializeSetup, type StudioSetup } from './studio-setup';
-import { STUDIO_STORAGE_KEY, readStoredSetup, studioSetupStorage } from './studio-setup-storage';
+} from './atoms';
+import { emptySetup, serializeSetup, type StudioSetup } from '@/lib/studio/setup';
+import { STUDIO_STORAGE_KEY, readStoredSetup, studioSetupStorage } from './setup-storage';
 
 const deskSetup = {
   desk: { id: 'oak-sit-stand', t: 0.5 },

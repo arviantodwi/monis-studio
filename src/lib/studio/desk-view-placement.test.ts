@@ -1,20 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vite-plus/test';
-import { createRoomFloor, createWallPlacement, deskCutouts, type Point } from './desk-placement';
-import {
-  deskViewFrame,
-  deskViewImage,
-  deskViewSurface,
-  frontDeskGeometry,
-} from './desk-view-placement';
+import { deskCutouts, type Point } from '@/config/studio/desk-cutouts';
+import { furnitureCatalog } from '@/config/studio/furniture';
+import { deskViewImage } from '@/config/studio/studio-images';
+import { createRoomFloor, createWallPlacement } from './desk-placement';
+import { deskViewFrame, deskViewSurface, frontDeskGeometry } from './desk-view-placement';
 import {
   baseContactPoints,
   facesAway,
-  furnitureCatalog,
   furnitureSurface,
   roomTabletopSurface,
 } from './furniture-placement';
-import { restoreSetup, serializeSetup } from './studio-setup';
+import { restoreSetup, serializeSetup } from './setup';
 
 const layouts = [
   {

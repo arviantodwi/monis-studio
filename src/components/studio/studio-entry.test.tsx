@@ -4,9 +4,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Provider, createStore } from 'jotai';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
-import { hydratedAtom, studioSetupAtom, themeAtom, workspaceKeyAtom } from './studio-atoms';
+import type { StudioProgress } from '@/lib/studio/preload';
+import { hydratedAtom, studioSetupAtom, themeAtom, workspaceKeyAtom } from '@/state/studio/atoms';
 import { StudioEntry } from './studio-entry';
-import type { StudioProgress } from './studio-preload';
 
 const mocks = vi.hoisted(() => ({ configuratorRenders: 0 }));
 
@@ -17,7 +17,7 @@ vi.mock('./studio-configurator', () => ({
   },
 }));
 
-vi.mock('./studio-preload', () => ({
+vi.mock('@/lib/studio/preload', () => ({
   watchStudioImages(report: (progress: StudioProgress) => void) {
     report({ status: 'ready', ready: 1, total: 1, viewport: 'test', images: new Map() });
     return () => {};

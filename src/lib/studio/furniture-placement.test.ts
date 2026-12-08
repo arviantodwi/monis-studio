@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
-import {
-  clamp,
-  createRoomFloor,
-  createWallPlacement,
-  deskCutouts,
-  type Point,
-  type RoomFloor,
-} from './desk-placement';
+import { deskCutouts, type Point } from '@/config/studio/desk-cutouts';
+import { furnitureCatalog, type FurnitureItem } from '@/config/studio/furniture';
+import { clamp, createRoomFloor, createWallPlacement, type RoomFloor } from './desk-placement';
 import {
   baseContactPoints,
-  furnitureCatalog,
   furnitureSurface,
   restoreFurniture,
-  type FurnitureItem,
   type FurniturePose,
   type SupportingDesk,
 } from './furniture-placement';

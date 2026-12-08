@@ -1,12 +1,16 @@
-import { availableDesk, type AvailableDesk } from './desk-catalog';
-import { clamp, legacyWallPosition, type Point } from './desk-placement';
+import type { CartCategory } from '@/config/studio/cart';
+import type { AvailableDesk } from '@/config/studio/desks';
 import {
   furnitureCatalog,
   furnitureImage,
-  restoreFurniture,
-  type FurnitureCategory,
   type FurnitureSelection,
-} from './furniture-placement';
+} from '@/config/studio/furniture';
+import { rentalPeriods, type RentalPeriod } from '@/config/studio/rental';
+import { availableDesk } from './catalog';
+import { clamp, legacyWallPosition, type Point } from './desk-placement';
+import { restoreFurniture } from './furniture-placement';
+
+export type { CartCategory };
 
 export type StudioSetup = {
   desk: { id: AvailableDesk['id']; t: number } | null;
@@ -44,8 +48,6 @@ export function serializeSetup({ desk, furniture }: StudioSetup): string | null 
   return desk ? JSON.stringify(desk) : null;
 }
 
-export type CartCategory = 'desk' | FurnitureCategory;
-
 export function removeSetupItem(
   setup: StudioSetup,
   category: CartCategory,
@@ -82,12 +84,6 @@ export function cartItems({ desk, furniture }: StudioSetup): CartItem[] {
 export function weeklyTotal(items: readonly CartItem[]) {
   return items.reduce((total, item) => total + item.weeklyCents, 0);
 }
-
-export const rentalPeriods = {
-  week: { label: 'Weekly', suffix: '/wk', weeks: 1 },
-  month: { label: 'Monthly', suffix: '/mo', weeks: 4 },
-} as const;
-export type RentalPeriod = keyof typeof rentalPeriods;
 
 const dollars = new Intl.NumberFormat('en-US', {
   style: 'currency',

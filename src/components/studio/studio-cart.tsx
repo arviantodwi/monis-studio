@@ -5,22 +5,16 @@ import Link from 'next/link';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRightIcon, ShoppingBagIcon, TruckIcon } from '@/components/icons';
-import {
-  formatRent,
-  removeSetupItem,
-  rentalPeriods,
-  weeklyTotal,
-  type CartCategory,
-  type CartItem,
-  type RentalPeriod,
-} from './studio-setup';
+import type { CartCategory } from '@/config/studio/cart';
+import { rentalPeriods, type RentalPeriod } from '@/config/studio/rental';
+import { formatRent, removeSetupItem, weeklyTotal, type CartItem } from '@/lib/studio/setup';
 import {
   cartItemsAtom,
   hydratedAtom,
   startNewWorkspaceAtom,
   studioSetupAtom,
   themeAtom,
-} from './studio-atoms';
+} from '@/state/studio/atoms';
 import { StudioTopbar } from './studio-topbar';
 
 const categories: Record<CartCategory, string> = {

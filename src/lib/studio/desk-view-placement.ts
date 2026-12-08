@@ -1,3 +1,5 @@
+import type { FurnitureItem, TabletopItem } from '@/config/studio/furniture';
+import { deskViewFrameConfig } from '@/config/studio/viewport';
 import {
   clamp,
   type DeskFace,
@@ -9,21 +11,18 @@ import {
 import {
   CHAIR_CASTER_SPAN_CM,
   chairSurface,
-  furnitureImage,
   roomTabletopSurface,
   tabletopSurface,
-  type FurnitureItem,
   type FurniturePose,
   type FurnitureSurface,
   type SupportingDesk,
-  type TabletopItem,
 } from './furniture-placement';
 import { offsetOnPlane } from './tabletop-plane';
-import { cutoutSource } from './cutout-source.mjs';
 
 type Stage = RoomSize & { left: number; top: number };
 export function deskViewFrame(stage: Stage) {
-  const width = Math.min(stage.width * 0.83, stage.height * 1.7);
+  const { widthFraction, maxAspect, bottomFraction, topFraction } = deskViewFrameConfig;
+  const width = Math.min(stage.width * widthFraction, stage.height * maxAspect);
   const center = stage.left + stage.width / 2;
   const bottom = stage.top + stage.height;
   return {
@@ -32,7 +31,7 @@ export function deskViewFrame(stage: Stage) {
     bottom,
     width,
     left: center - width / 2,
-    top: bottom - Math.min(stage.height * 0.3, width * 0.25),
+    top: bottom - Math.min(stage.height * bottomFraction, width * topFraction),
   };
 }
 type DeskViewFrame = ReturnType<typeof deskViewFrame>;
@@ -48,12 +47,6 @@ export function frontDeskGeometry(art: DeskFace, frame: DeskViewFrame, t: number
     // inside the viewport too, so tabbing to the desk cannot reveal its feet.
     height: Math.min((frame.width * art.height) / art.width, frame.bottom - frame.top),
   };
-}
-
-export function deskViewImage(item: FurnitureItem) {
-  return item.category === 'lamp'
-    ? furnitureImage(item)
-    : cutoutSource(`/studio/deskview/${item.id}.png`);
 }
 
 const frontMonitor = {

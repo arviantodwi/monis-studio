@@ -3,8 +3,8 @@
 import { Provider, useAtomValue, useSetAtom, type Store } from 'jotai';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
-import { hydratedAtom, studioSetupAtom, themeAtom, workspaceKeyAtom } from './studio-atoms';
-import { readStoredSetup } from './studio-setup-storage';
+import { hydratedAtom, studioSetupAtom, themeAtom, workspaceKeyAtom } from '@/state/studio/atoms';
+import { readStoredSetup } from '@/state/studio/setup-storage';
 
 function StudioHydration() {
   const setSetup = useSetAtom(studioSetupAtom);

@@ -1,19 +1,20 @@
-import { availableDeskCutouts, desks } from './desk-catalog';
-import type { DeskCutout, Theme } from './desk-placement';
-import { deskViewImage } from './desk-view-placement';
-import { furnitureCatalog, furnitureImage, type FurnitureItem } from './furniture-placement';
+import { cutoutSource } from './cutout-source.mjs';
+import type { DeskCutout } from './desk-cutouts';
+import { availableDeskCutouts, desks } from './desks';
+import { furnitureCatalog, furnitureImage, type FurnitureItem } from './furniture';
 import photos from './room-photos.json';
+import { studioCoverInsets } from './viewport';
 
+export type Theme = 'day' | 'night';
 export type StudioImage = { src: string; sizes: string };
 
 export function studioImageKey({ src, sizes }: StudioImage) {
   return `${src} ${sizes}`;
 }
 
-// Match the desktop workspace's 1.25rem insets, 3.5rem header and .75rem gap.
 // A tall crop needs the full cover-fit photo width, not just the visible width.
 function coverWidth(photo: { width: number; height: number }) {
-  return `max(100vw - 2.5rem, (100svh - 6.75rem) * ${photo.width / photo.height})`;
+  return `max(100vw - ${studioCoverInsets.horizontal}, (100svh - ${studioCoverInsets.vertical}) * ${photo.width / photo.height})`;
 }
 
 const roomPhotoWidth = coverWidth(photos.native);
@@ -34,6 +35,12 @@ export function studioLogo(theme: Theme): StudioImage {
 
 export function catalogImage(src: string): StudioImage {
   return { src, sizes: '130px' };
+}
+
+export function deskViewImage(item: FurnitureItem) {
+  return item.category === 'lamp'
+    ? furnitureImage(item)
+    : cutoutSource(`/studio/deskview/${item.id}.png`);
 }
 
 // Use a stable slot per camera, so moving a piece doesn't select a new download.

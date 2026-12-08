@@ -2,11 +2,11 @@
 
 import { useLayoutEffect, useState } from 'react';
 import { useAtomValue } from 'jotai';
+import { watchStudioImages, type StudioProgress } from '@/lib/studio/preload';
+import { hydratedAtom, themeAtom, workspaceKeyAtom } from '@/state/studio/atoms';
 import { StudioImagesContext } from './prepared-studio-image';
 import StudioConfigurator from './studio-configurator';
 import { StudioLoading } from './studio-loading';
-import { watchStudioImages, type StudioProgress } from './studio-preload';
-import { hydratedAtom, themeAtom, workspaceKeyAtom } from './studio-atoms';
 
 export function StudioEntry() {
   const hydrated = useAtomValue(hydratedAtom);
