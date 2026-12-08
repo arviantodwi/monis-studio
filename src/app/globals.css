@@ -426,8 +426,9 @@ body {
 }
 
 .home-page {
-  /* Scale the desktop composition from its 1024px layout. */
-  --home-unit: max(1px, calc(100vw / 1024));
+  /* Scale the desktop composition from its 1024px layout, but stop growing
+     once the 640px design height is the tighter constraint. */
+  --home-unit: max(1px, min(calc(100vw / 1024), calc(100svh / 640)));
   --home-gutter: calc(48 * var(--home-unit));
 }
 
@@ -435,8 +436,9 @@ body {
    .hero-measure reserves the widest word's width; .hero-probe marks the text
    baseline shared with "Signature", used as the squash transform origin. */
 .hero-headline {
-  /* Cap the type by the space needed for "Signature Monitor" on one line. */
-  font-size: 13.8cqi;
+  /* Cap the type by the space needed for "Signature Monitor" on one line,
+     and by the height-scaled composition cap. */
+  font-size: min(13.8cqi, calc(64 * var(--home-unit)));
 }
 
 .hero-pair {
