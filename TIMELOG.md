@@ -2,7 +2,7 @@
 
 Every agent run logs its time here after it completes, adding to the running total. Times are hours and minutes only, in `Xh Ym` format.
 
-**Total time on this project: 13h 50m**
+**Total time on this project: 13h 55m**
 
 | Date       | Added  | Total   | Notes                                                                                                                                                                                                      |
 | ---------- | ------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,3 +52,4 @@ Every agent run logs its time here after it completes, adding to the running tot
 | 2026-12-08 | 0h 30m | 12h 40m | Migrated Studio state and persistence from React Context to Jotai atoms and a storage adapter; added atom, provider and consumer regression tests.                                                         |
 | 2026-12-08 | 0h 30m | 13h 10m | Moved Studio config, pure logic, state and hooks out of components, split the configurator by concern, grouped components by feature, and added an architecture guard.                                     |
 | 2026-12-08 | 0h 40m | 13h 50m | Ignored local screenshots and backups, split the app docs into progressive topic files, and added the Playwright end-to-end suite.                                                                         |
+| 2026-12-08 | 0h 5m  | 13h 55m | Synced the Playwright commands and upstream link into the docs, and refreshed the verified-against comments.                                                                                               |

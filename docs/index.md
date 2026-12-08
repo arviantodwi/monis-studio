@@ -2,7 +2,7 @@
 
 Monis Studio is a Next.js configurator for renting a workspace setup. You place a desk, chair, monitor, and lamp in a room, switch between Room View and Desk View, change the Day/Night lighting, and send the setup to a rental cart.
 
-<!-- verified against: a6fa613 @ 2026-12-08 -->
+<!-- verified against: be386d0 @ 2026-12-08 -->
 
 ## Start here
 
@@ -32,9 +32,12 @@ Next.js 16.5.0 with the App Router and Turbopack, React 19.3.1 with the React Co
 
 ```bash
 vp test run
+pnpm test:e2e
 vp check --fix
 pnpm build
 ```
+
+The first Playwright run needs `pnpm exec playwright install --with-deps chromium`.
 
 The first `vp check` in a fresh clone needs `.next/types`; run `pnpm build` first if the type check reports missing Next.js globals.
 

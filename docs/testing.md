@@ -2,7 +2,7 @@
 
 Vitest covers unit behavior and Playwright covers the committed end-to-end flows. Tooling details live in [tooling.md](tooling.md).
 
-<!-- verified against: a6fa613 @ 2026-12-08 -->
+<!-- verified against: be386d0 @ 2026-12-08 -->
 
 ## Vitest
 
@@ -16,7 +16,7 @@ vp test run
 
 ## Playwright
 
-`e2e/` holds the committed browser suite, and `playwright.config.ts` starts the app on `http://127.0.0.1:3000`. Locally it runs `pnpm dev` and reuses an existing server; in CI it runs `pnpm build && pnpm start`. The suite runs two desktop projects, 1024 × 768 and 1440 × 900, with reduced motion on.
+`e2e/` holds the committed browser suite, and `playwright.config.ts` starts the app on `http://127.0.0.1:3000`. Locally it runs `pnpm dev` and reuses an existing server; in CI it runs `pnpm build && pnpm start`. The suite runs two desktop projects, 1024 × 768 and 1440 × 900, with reduced motion on. See the [Playwright documentation](https://playwright.dev/docs/intro) for the full runner reference.
 
 Install the browser once per machine:
 
