@@ -2,14 +2,14 @@
 
 Entry point for everything documented about this web app. Read this before working on the repo.
 
-<!-- verified against: 6e7bb94 + local cart and Studio controls changes @ 2026-12-08 -->
+<!-- verified against: 7add71d @ 2026-12-08 -->
 
 ## Stack
 
 - **Next.js 16.5.0** (App Router, Turbopack as bundler, `src/` dir, import alias `@/*` -> `src/*`)
 - **React 19.3.1** with the **React Compiler** on (`reactCompiler: true` in `next.config.ts`, plugin `babel-plugin-react-compiler`)
 - **Tailwind CSS 4.3.5** (v4 CSS-first: single `@import "tailwindcss"` in `src/app/globals.css`, wired through `@tailwindcss/turbopack` in the `turbopack.rules` block of `next.config.ts`; there is no PostCSS config or tailwind config file)
-- **jotai 3.1.0** for client state
+- **jotai 3.1.0** for Studio state: atoms in `src/components/studio/studio-atoms.ts`, saved setup through the custom storage adapter in `studio-setup-storage.ts`
 - **Cache Components** enabled (Next 16 default from CNA): data fetching needs `use cache` / Suspense boundaries per the caching guide
 
 ## Layout
@@ -52,6 +52,12 @@ Room View and Desk View keep their backdrops, original cutouts and shaded furnit
 After a viewport resize or pixel-density change, the last complete set stays visible while the loader prepares the new sizes in the background. The whole set updates once the selected URLs have decoded; unchanged URLs retain their decoded images. If the connection drops, the current artwork stays usable and the loader retries the missing resources on reconnect.
 
 Returning from the cart reuses the last complete set. Leaving stops new requests from being scheduled. The workspace loading boundary is scoped to `src/app/studio/(workspace)/`: opening `/studio/cart` directly or visiting on a screen below 1024px does not start the scene loader.
+
+## Studio state
+
+The Studio layout owns one Jotai store per visit. `src/components/studio/studio-setup-provider.tsx` creates the `Provider`; `StudioHydration` restores `monis-studio-placed-desk` with `restoreSetup` before it marks `hydratedAtom`, and `StudioRouteTheme` opens a new workspace in Day at `/studio` while leaving the delivery page in its current theme.
+
+`studio-atoms.ts` holds the setup, hydration flag, Day/Night theme, camera view and workspace key. `cartItemsAtom` and `weeklyTotalAtom` derive the cart from the setup. `resetStudioAtom` clears the setup to Room View in Day; `startNewWorkspaceAtom` also clears the setup and view but increments the workspace key and keeps the theme, so the delivery confirmation stays in Night. `studioSetupStorage` serializes with `serializeSetup`, removes the key for an empty setup, normalizes legacy saves, and listens for storage events from other tabs. Workspace and cart read the same atoms, so checkout clears the saved workspace once and the next `/studio` visit starts empty in Room View.
 
 ## Studio controls
 
