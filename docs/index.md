@@ -2,7 +2,7 @@
 
 Monis Studio is a Next.js configurator for renting a workspace setup. You place a desk, chair, monitor, and lamp in a room, switch between Room View and Desk View, change the Day/Night lighting, and send the setup to a rental cart.
 
-<!-- verified against: 5b7c6d1 @ 2026-12-08 -->
+<!-- verified against: a6fa613 @ 2026-12-08 -->
 
 ## Start here
 
@@ -21,7 +21,7 @@ This page is the map, not the manual. Open the one topic file for the area you a
 | [studio/desk-view.md](studio/desk-view.md) | Desk View camera, tabletop items, chair travel, artwork       |
 | [studio/cart.md](studio/cart.md)           | Rent cost card, checkout, removal, delivery confirmation      |
 | [tooling.md](tooling.md)                   | Vite+, pnpm, root scripts, format/lint/type-check             |
-| [testing.md](testing.md)                   | Unit tests and the checks to run                              |
+| [testing.md](testing.md)                   | Vitest and Playwright suites, commands, and coverage          |
 | [reference.md](reference.md)               | Upstream Next.js and Vite+ documentation                      |
 
 ## Stack at a glance

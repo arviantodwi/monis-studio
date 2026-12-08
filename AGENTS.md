@@ -14,11 +14,12 @@ Track agent time on this project in `TIMELOG.md`. Time starts when you begin rea
 - One root `vite.config.ts` governs format (Oxfmt), lint (Oxlint), and type-check for the whole package. There are no nested packages or nested lint/fmt configs.
 - **pnpm only.** npm is gone from this repo; running npm installs here would recreate `package-lock.json` and an npm `node_modules` layout. Manage deps with `vp install` / `vp add` / `vp remove` (or plain `pnpm`).
 - Repo-root scripts: `pnpm dev` / `build` / `start` run Next.js directly (`next dev` / `next build` / `next start`); `pnpm lint` / `format` / `check` call `vp lint` / `vp fmt` / `vp check`. Do not point the dev/build/start scripts at `vp run dev` etc. — a script that invokes `vp run <itself>` is a self-reference, and Vite Task prunes it to a silent no-op.
+- Unit tests run with `vp test run`. The committed end-to-end suite is Playwright in `e2e/`: `pnpm test:e2e`, or `pnpm test:e2e:ui` for the interactive runner.
 - **After every change to files the toolchain supports** (currently TS/TSX, CSS, JSON/JSONC, Markdown in this repo), agents run `vp check --fix` from the repo root before ending the task, and fix anything it still reports. Clean format + lint is part of every change, not a commit-time step.
 
 ## Browser verification
 
-Verify in a browser only when explicitly asked. When asked, only use the Chrome DevTools MCP for browser verification, never Pencil Browser.
+Verify in a browser only when explicitly asked. Ad-hoc browser verification, outside the committed Playwright suite, uses only the Chrome DevTools MCP, never Pencil Browser. Playwright (`pnpm test:e2e`) is the committed E2E suite, not ad-hoc verification.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

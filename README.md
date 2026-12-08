@@ -35,6 +35,7 @@ The app uses Next.js Cache Components. Data fetching that needs caching should f
 │  ├─ state/         Jotai atoms, storage, and React contexts
 │  └─ config/        static data, image paths, and constants
 ├─ docs/             app documentation and implementation notes
+├─ e2e/              Playwright end-to-end specs
 ├─ public/           images, brand assets, and Studio artwork
 └─ scripts/          asset build scripts
 ```
@@ -58,9 +59,12 @@ Useful checks:
 
 ```bash
 vp test run
+pnpm test:e2e
 vp check --fix
 pnpm build
 ```
+
+The first Playwright run needs a browser: `pnpm exec playwright install --with-deps chromium`.
 
 The first `vp check` in a fresh clone needs `.next/types`. Run `pnpm build` before it if the type check reports missing Next.js globals.
 
